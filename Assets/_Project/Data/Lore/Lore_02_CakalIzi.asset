@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a144fd238d9b44347b69972acbf8cfa1, type: 3}
+  m_Name: Lore_02_CakalIzi
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.LoreSignDataSO
+  signId: lore_02_cakal_izi
+  title: "II. \xC7akal S\xFCr\xFCs\xFCn\xFCn \u0130zi"
+  bodyText: "Sis \xE7\xF6kt\xFC\u011F\xFCnde bozk\u0131r\u0131n \xE7akallar\u0131
+    ta\u015Flar\u0131n ard\u0131na gizlenir.\nS\xFCr\xFCden biri seni g\xF6r\xFCrse
+    uluyarak di\u011Ferlerini ku\u015Fatmaya \xE7a\u011F\u0131r\u0131r; k\xFCt\xFCklerin
+    \xFCzerinden s\u0131\xE7rarlar.\nK\u0131rm\u0131z\u0131 hamle izini g\xF6rd\xFC\u011F\xFCnde
+    [Bo\u015Fluk] ile yana at\u0131l."
+  runeColor: {r: 0.94, g: 0.68, b: 0.24, a: 1}
+  signType: 1

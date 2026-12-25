@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e2d93380b12f94439233c3bc1486679, type: 3}
+  m_Name: Stats_Jackal
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.EnemyStatsSO
+  displayName: "Bozk\u0131r \xC7akal\u0131"
+  isAlpha: 0
+  maxHealth: 50
+  moveSpeed: 2.4
+  chaseSpeed: 5
+  detectionRange: 11.5
+  attackRange: 2.3
+  telegraphDuration: 0.42
+  lungeDuration: 0.24
+  lungeSpeed: 9.5
+  attackDamage: 12
+  recoverDuration: 0.65
+  visualScale: 1
+  dropPotionChance: 0.4

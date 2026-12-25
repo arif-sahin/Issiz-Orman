@@ -1,0 +1,2797 @@
+fileFormatVersion: 2
+guid: 4f60767090675b84c84ca482bc34c3cf
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 7702972821587911936
+    second: Alp_Idle_South_0
+  - first:
+      213: 6936856112093443081
+    second: Alp_Idle_South_1
+  - first:
+      213: -1916791775203251282
+    second: Alp_Idle_South_2
+  - first:
+      213: -4276915326620267078
+    second: Alp_Idle_South_3
+  - first:
+      213: 1895921860944330917
+    second: Alp_Idle_South_4
+  - first:
+      213: -476522350390272013
+    second: Alp_Idle_South_5
+  - first:
+      213: 2358712003731577116
+    second: Alp_Run_South_0
+  - first:
+      213: -1064496487748618667
+    second: Alp_Run_South_1
+  - first:
+      213: 2131685916212639616
+    second: Alp_Run_South_2
+  - first:
+      213: -577027219211084278
+    second: Alp_Run_South_3
+  - first:
+      213: -2721822035297535060
+    second: Alp_Run_South_4
+  - first:
+      213: -5634457521413943195
+    second: Alp_Run_South_5
+  - first:
+      213: 5910610629727222997
+    second: Alp_Run_South_6
+  - first:
+      213: -5815192293297810306
+    second: Alp_Run_South_7
+  - first:
+      213: -4397586678188979572
+    second: Alp_Dash_South_0
+  - first:
+      213: 6441903292629665460
+    second: Alp_Dash_South_1
+  - first:
+      213: -2858248696915422886
+    second: Alp_Dash_South_2
+  - first:
+      213: 3765369301355719025
+    second: Alp_Dash_South_3
+  - first:
+      213: -9113709465725291139
+    second: Alp_Dash_South_4
+  - first:
+      213: 5617771876734597690
+    second: Alp_Dash_South_5
+  - first:
+      213: -4848582737041845585
+    second: Alp_Attack_South_0
+  - first:
+      213: -1180157953252881070
+    second: Alp_Attack_South_1
+  - first:
+      213: 1734405683957204944
+    second: Alp_Attack_South_2
+  - first:
+      213: 8580000066948859524
+    second: Alp_Attack_South_3
+  - first:
+      213: 1651973120469648041
+    second: Alp_Attack_South_4
+  - first:
+      213: 4519049694720704498
+    second: Alp_Attack_South_5
+  - first:
+      213: -3199591136023686208
+    second: Alp_Idle_Side_0
+  - first:
+      213: 1726098244015186287
+    second: Alp_Idle_Side_1
+  - first:
+      213: -9077062493380004394
+    second: Alp_Idle_Side_2
+  - first:
+      213: 6727406294179516817
+    second: Alp_Idle_Side_3
+  - first:
+      213: 3903950222594690539
+    second: Alp_Idle_Side_4
+  - first:
+      213: 2906516321671781122
+    second: Alp_Idle_Side_5
+  - first:
+      213: 5414521887141674142
+    second: Alp_Run_Side_0
+  - first:
+      213: -5616765504928111684
+    second: Alp_Run_Side_1
+  - first:
+      213: -5002163723413021817
+    second: Alp_Run_Side_2
+  - first:
+      213: 6366232885947315382
+    second: Alp_Run_Side_3
+  - first:
+      213: 8935314147132820133
+    second: Alp_Run_Side_4
+  - first:
+      213: -909092898417671962
+    second: Alp_Run_Side_5
+  - first:
+      213: 2184118871669178982
+    second: Alp_Run_Side_6
+  - first:
+      213: -3124914433656629049
+    second: Alp_Run_Side_7
+  - first:
+      213: 7981582532062449821
+    second: Alp_Dash_Side_0
+  - first:
+      213: 5476949083839381722
+    second: Alp_Dash_Side_1
+  - first:
+      213: 2834082568665174554
+    second: Alp_Dash_Side_2
+  - first:
+      213: -6811142454140572929
+    second: Alp_Dash_Side_3
+  - first:
+      213: -5825577171480346678
+    second: Alp_Dash_Side_4
+  - first:
+      213: -504833836665296218
+    second: Alp_Dash_Side_5
+  - first:
+      213: 4964228055872045928
+    second: Alp_Attack_Side_0
+  - first:
+      213: 7541434458893856743
+    second: Alp_Attack_Side_1
+  - first:
+      213: -4357361005622366552
+    second: Alp_Attack_Side_2
+  - first:
+      213: 6159781491156456061
+    second: Alp_Attack_Side_3
+  - first:
+      213: 8465322598506568598
+    second: Alp_Attack_Side_4
+  - first:
+      213: -8712640655576475721
+    second: Alp_Attack_Side_5
+  - first:
+      213: -9182064581920636344
+    second: Alp_Idle_North_0
+  - first:
+      213: -3123875984814332679
+    second: Alp_Idle_North_1
+  - first:
+      213: -8316686501985474145
+    second: Alp_Idle_North_2
+  - first:
+      213: 3508841361344045899
+    second: Alp_Idle_North_3
+  - first:
+      213: -2381173822028060396
+    second: Alp_Idle_North_4
+  - first:
+      213: -3370909960336446709
+    second: Alp_Idle_North_5
+  - first:
+      213: 4531814679561829407
+    second: Alp_Run_North_0
+  - first:
+      213: 3018937739776590085
+    second: Alp_Run_North_1
+  - first:
+      213: 394630622811053007
+    second: Alp_Run_North_2
+  - first:
+      213: -2056769052162476264
+    second: Alp_Run_North_3
+  - first:
+      213: 8226556179517183017
+    second: Alp_Run_North_4
+  - first:
+      213: -1545888809256861215
+    second: Alp_Run_North_5
+  - first:
+      213: 6943509999889960483
+    second: Alp_Run_North_6
+  - first:
+      213: -5167987463800649155
+    second: Alp_Run_North_7
+  - first:
+      213: -5126348401747561300
+    second: Alp_Dash_North_0
+  - first:
+      213: -861888211445677275
+    second: Alp_Dash_North_1
+  - first:
+      213: -221209119017460582
+    second: Alp_Dash_North_2
+  - first:
+      213: 5226536480531126384
+    second: Alp_Dash_North_3
+  - first:
+      213: -1165236356453506842
+    second: Alp_Dash_North_4
+  - first:
+      213: 9188384549707466559
+    second: Alp_Dash_North_5
+  - first:
+      213: 8117653866119276620
+    second: Alp_Attack_North_0
+  - first:
+      213: 8802589858961329877
+    second: Alp_Attack_North_1
+  - first:
+      213: -9204336150929271107
+    second: Alp_Attack_North_2
+  - first:
+      213: 8349933825277480064
+    second: Alp_Attack_North_3
+  - first:
+      213: 3519263586736081283
+    second: Alp_Attack_North_4
+  - first:
+      213: -9018502861711819400
+    second: Alp_Attack_North_5
+  - first:
+      213: 7501773365992212471
+    second: Alp_Attack1_South_0
+  - first:
+      213: -4809176878611883949
+    second: Alp_Attack1_South_1
+  - first:
+      213: -3261533779014995953
+    second: Alp_Attack1_South_2
+  - first:
+      213: 8494077181383436175
+    second: Alp_Attack1_South_3
+  - first:
+      213: 4100139067403145977
+    second: Alp_Attack1_South_4
+  - first:
+      213: -4371687867245756659
+    second: Alp_Attack2_South_0
+  - first:
+      213: -3964890215207589274
+    second: Alp_Attack2_South_1
+  - first:
+      213: -1377123325615273472
+    second: Alp_Attack2_South_2
+  - first:
+      213: -4808919690769639858
+    second: Alp_Attack2_South_3
+  - first:
+      213: -4135143965968624469
+    second: Alp_Attack2_South_4
+  - first:
+      213: 7126919768530231780
+    second: Alp_Attack2_South_5
+  - first:
+      213: -1625469360937595215
+    second: Alp_Attack1_Side_0
+  - first:
+      213: -8497059153351047610
+    second: Alp_Attack1_Side_1
+  - first:
+      213: -6935386859209460992
+    second: Alp_Attack1_Side_2
+  - first:
+      213: -5818283044018696361
+    second: Alp_Attack1_Side_3
+  - first:
+      213: -3496754821412784669
+    second: Alp_Attack1_Side_4
+  - first:
+      213: 3736759117689262283
+    second: Alp_Attack2_Side_0
+  - first:
+      213: -8537650007109821679
+    second: Alp_Attack2_Side_1
+  - first:
+      213: 8144708141532244104
+    second: Alp_Attack2_Side_2
+  - first:
+      213: 2401847859536444730
+    second: Alp_Attack2_Side_3
+  - first:
+      213: -6116351591044858471
+    second: Alp_Attack2_Side_4
+  - first:
+      213: -1753723518299292541
+    second: Alp_Attack2_Side_5
+  - first:
+      213: 753404294587906678
+    second: Alp_Attack1_North_0
+  - first:
+      213: -2354551972453359491
+    second: Alp_Attack1_North_1
+  - first:
+      213: 1559648663037299740
+    second: Alp_Attack1_North_2
+  - first:
+      213: -7883257797811262858
+    second: Alp_Attack1_North_3
+  - first:
+      213: -1988415167174105996
+    second: Alp_Attack1_North_4
+  - first:
+      213: -8668680048415051722
+    second: Alp_Attack2_North_0
+  - first:
+      213: -230691698770165002
+    second: Alp_Attack2_North_1
+  - first:
+      213: 8895033624683982644
+    second: Alp_Attack2_North_2
+  - first:
+      213: -914795707918650245
+    second: Alp_Attack2_North_3
+  - first:
+      213: 5126998925540074169
+    second: Alp_Attack2_North_4
+  - first:
+      213: -245714117979840568
+    second: Alp_Attack2_North_5
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 90
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Alp_Idle_South_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3840
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0056c3918f476ea60800000000000000
+      internalID: 7702972821587911936
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_South_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 3840
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 904b35381e9a44060800000000000000
+      internalID: 6936856112093443081
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_South_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 3840
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eabae9a39003665e0800000000000000
+      internalID: -1916791775203251282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_South_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 3840
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: abd0066ab2855a4c0800000000000000
+      internalID: -4276915326620267078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_South_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 3840
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a00c7333eaaf4a10800000000000000
+      internalID: 1895921860944330917
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_South_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 3840
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ff1471727d0369f0800000000000000
+      internalID: -476522350390272013
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_South_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3584
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c19ded50214dbb020800000000000000
+      internalID: 2358712003731577116
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_South_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 3584
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 556b71795162a31f0800000000000000
+      internalID: -1064496487748618667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_South_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 3584
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 087be80fb05459d10800000000000000
+      internalID: 2131685916212639616
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_South_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 3584
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0e11352dccfdf7f0800000000000000
+      internalID: -577027219211084278
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_South_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 3584
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cab724c97452a3ad0800000000000000
+      internalID: -2721822035297535060
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_South_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 3584
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5601816acb26ec1b0800000000000000
+      internalID: -5634457521413943195
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_South_6
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 3584
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5dcf98e4d05b60250800000000000000
+      internalID: 5910610629727222997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_South_7
+      rect:
+        serializedVersion: 2
+        x: 1792
+        y: 3584
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e7415616b694c4fa0800000000000000
+      internalID: -5815192293297810306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_South_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3328
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8a4e813732a8f2c0800000000000000
+      internalID: -4397586678188979572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_South_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 3328
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b64c9af9ec366950800000000000000
+      internalID: 6441903292629665460
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_South_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 3328
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a5112ac24f57558d0800000000000000
+      internalID: -2858248696915422886
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_South_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 3328
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 179e7770e67414430800000000000000
+      internalID: 3765369301355719025
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_South_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 3328
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7534550789958180800000000000000
+      internalID: -9113709465725291139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_South_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 3328
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3af1f5f1c556fd40800000000000000
+      internalID: 5617771876734597690
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_South_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 3072
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f7c3795127ab1860800000000000000
+      internalID: 7501773365992212471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_South_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 3072
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3581158eb1f524db0800000000000000
+      internalID: -4809176878611883949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_South_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 3072
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f00bfdeee44bcb2d0800000000000000
+      internalID: -3261533779014995953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_South_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 3072
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f876c13613601e570800000000000000
+      internalID: 8494077181383436175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_South_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 3072
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f2144222ce96e830800000000000000
+      internalID: 4100139067403145977
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_South_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 2816
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d0f7ee30c05a453c0800000000000000
+      internalID: -4371687867245756659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_South_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 2816
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66a212d2b51e9f8c0800000000000000
+      internalID: -3964890215207589274
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_South_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 2816
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00a0cc4b1a973ece0800000000000000
+      internalID: -1377123325615273472
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_South_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 2816
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e465b4e1509434db0800000000000000
+      internalID: -4808919690769639858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_South_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 2816
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba4175dc8740d96c0800000000000000
+      internalID: -4135143965968624469
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_South_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 2816
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.25}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e124f9f4c7e7e260800000000000000
+      internalID: 7126919768530231780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_Side_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 2560
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c3d1de50d4c893d0800000000000000
+      internalID: -3199591136023686208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_Side_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 2560
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f6163f9253554f710800000000000000
+      internalID: 1726098244015186287
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_Side_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 2560
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6d5301e21cbc70280800000000000000
+      internalID: -9077062493380004394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_Side_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 2560
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1911c48916c8c5d50800000000000000
+      internalID: 6727406294179516817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_Side_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 2560
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bed409e1b0e9d2630800000000000000
+      internalID: 3903950222594690539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_Side_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 2560
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20b1f17f135065820800000000000000
+      internalID: 2906516321671781122
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_Side_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 2304
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9c38af08fe342b40800000000000000
+      internalID: 5414521887141674142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_Side_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 2304
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb3a71c388d3d02b0800000000000000
+      internalID: -5616765504928111684
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_Side_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 2304
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 78b1f9d989eb49ab0800000000000000
+      internalID: -5002163723413021817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_Side_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 2304
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6b4bc4c7417695850800000000000000
+      internalID: 6366232885947315382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_Side_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 2304
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5aacf5020ec900c70800000000000000
+      internalID: 8935314147132820133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_Side_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 2304
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e00cf153d04263f0800000000000000
+      internalID: -909092898417671962
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_Side_6
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 2304
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6628115ba8c8f4e10800000000000000
+      internalID: 2184118871669178982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_Side_7
+      rect:
+        serializedVersion: 2
+        x: 1792
+        y: 2304
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7c8d76c01e212a4d0800000000000000
+      internalID: -3124914433656629049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_Side_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 2048
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d909b01560744ce60800000000000000
+      internalID: 7981582532062449821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_Side_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 2048
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad0c5237c28020c40800000000000000
+      internalID: 5476949083839381722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_Side_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 2048
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a121a61a41fa45720800000000000000
+      internalID: 2834082568665174554
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_Side_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 2048
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffa6e526606f971a0800000000000000
+      internalID: -6811142454140572929
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_Side_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 2048
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acff9428d64672fa0800000000000000
+      internalID: -5825577171480346678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_Side_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 2048
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6aaa7fedc487ef8f0800000000000000
+      internalID: -504833836665296218
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_Side_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1792
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1be88047a3c2179e0800000000000000
+      internalID: -1625469360937595215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_Side_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 1792
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 646870928b1641a80800000000000000
+      internalID: -8497059153351047610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_Side_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 1792
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 00378e4956e80cf90800000000000000
+      internalID: -6935386859209460992
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_Side_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 1792
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75f4696e56e414fa0800000000000000
+      internalID: -5818283044018696361
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_Side_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 1792
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3e57e0b3408097fc0800000000000000
+      internalID: -3496754821412784669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_Side_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1536
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bc0121d8e92abd330800000000000000
+      internalID: 3736759117689262283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_Side_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 1536
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11b9b9d8d8c248980800000000000000
+      internalID: -8537650007109821679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_Side_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 1536
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 888e247f6e0d70170800000000000000
+      internalID: 8144708141532244104
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_Side_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 1536
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3db33817e3155120800000000000000
+      internalID: 2401847859536444730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_Side_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 1536
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99d306e32aa5e1ba0800000000000000
+      internalID: -6116351591044858471
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_Side_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 1536
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 38cb58170c589a7e0800000000000000
+      internalID: -1753723518299292541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_North_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1280
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 842cce159e0c29080800000000000000
+      internalID: -9182064581920636344
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_North_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 1280
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f4a4c2c753c5a4d0800000000000000
+      internalID: -3123875984814332679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_North_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 1280
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f99aedca0b1359c80800000000000000
+      internalID: -8316686501985474145
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_North_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 1280
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b432c14a0a8e1b030800000000000000
+      internalID: 3508841361344045899
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_North_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 1280
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 419ee8d560f54fed0800000000000000
+      internalID: -2381173822028060396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Idle_North_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 1280
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b0be15c304f1831d0800000000000000
+      internalID: -3370909960336446709
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_North_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1024
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f1cfe23c07d34ee30800000000000000
+      internalID: 4531814679561829407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_North_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 1024
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 501876a11eb65e920800000000000000
+      internalID: 3018937739776590085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_North_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 1024
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fcbd42ae5720a7500800000000000000
+      internalID: 394630622811053007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_North_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 1024
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 817b6dcb173e473e0800000000000000
+      internalID: -2056769052162476264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_North_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 1024
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9249ae452499a2270800000000000000
+      internalID: 8226556179517183017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_North_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 1024
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e14ef58156eb8ae0800000000000000
+      internalID: -1545888809256861215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_North_6
+      rect:
+        serializedVersion: 2
+        x: 1536
+        y: 1024
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32e40dd7e8d4c5060800000000000000
+      internalID: 6943509999889960483
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Run_North_7
+      rect:
+        serializedVersion: 2
+        x: 1792
+        y: 1024
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d3a8d7868ce9748b0800000000000000
+      internalID: -5167987463800649155
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_North_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca4f1f60a4d8bd8b0800000000000000
+      internalID: -5126348401747561300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_North_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5230fa8fc35f904f0800000000000000
+      internalID: -861888211445677275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_North_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a9c13ef6a7b1eecf0800000000000000
+      internalID: -221209119017460582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_North_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0789da7dc33688840800000000000000
+      internalID: 5226536480531126384
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_North_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e0e73e15bf34dfe0800000000000000
+      internalID: -1165236356453506842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Dash_North_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f374009d013b38f70800000000000000
+      internalID: 9188384549707466559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_North_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67a7a27d631a47a00800000000000000
+      internalID: 753404294587906678
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_North_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d70e8bcb473f25fd0800000000000000
+      internalID: -2354551972453359491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_North_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1c40c6123cf4a510800000000000000
+      internalID: 1559648663037299740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_North_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 67aa1a8dcca099290800000000000000
+      internalID: -7883257797811262858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack1_North_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 474a696c0fab764e0800000000000000
+      internalID: -1988415167174105996
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_North_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 63074b2bc69a2b780800000000000000
+      internalID: -8668680048415051722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_North_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f24c2a4f1b6cccf0800000000000000
+      internalID: -230691698770165002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_North_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43fa17824f1817b70800000000000000
+      internalID: 8895033624683982644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_North_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b74f473862efd43f0800000000000000
+      internalID: -914795707918650245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_North_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b220a8db52c62740800000000000000
+      internalID: 5126998925540074169
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Attack2_North_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.207}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cf5381cf4c079cf0800000000000000
+      internalID: -245714117979840568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Death_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56ba805104c87fd40800000000000000
+      internalID: 5618113267026668389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Death_1
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f4e1e4e4109d3030800000000000000
+      internalID: 3476092906813646073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Death_2
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e48c130809dfdea0800000000000000
+      internalID: -5845715162868448026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Death_3
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 195e22d9f2af92960800000000000000
+      internalID: 7577862930434286993
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Death_4
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbe1fc78ab57ad350800000000000000
+      internalID: 6042271294073806527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Alp_Death_5
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0.242}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49d44457eeef927f0800000000000000
+      internalID: -636697572173132396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Alp_Attack1_North_0: 753404294587906678
+      Alp_Attack1_North_1: -2354551972453359491
+      Alp_Attack1_North_2: 1559648663037299740
+      Alp_Attack1_North_3: -7883257797811262858
+      Alp_Attack1_North_4: -1988415167174105996
+      Alp_Attack1_Side_0: -1625469360937595215
+      Alp_Attack1_Side_1: -8497059153351047610
+      Alp_Attack1_Side_2: -6935386859209460992
+      Alp_Attack1_Side_3: -5818283044018696361
+      Alp_Attack1_Side_4: -3496754821412784669
+      Alp_Attack1_South_0: 7501773365992212471
+      Alp_Attack1_South_1: -4809176878611883949
+      Alp_Attack1_South_2: -3261533779014995953
+      Alp_Attack1_South_3: 8494077181383436175
+      Alp_Attack1_South_4: 4100139067403145977
+      Alp_Attack2_North_0: -8668680048415051722
+      Alp_Attack2_North_1: -230691698770165002
+      Alp_Attack2_North_2: 8895033624683982644
+      Alp_Attack2_North_3: -914795707918650245
+      Alp_Attack2_North_4: 5126998925540074169
+      Alp_Attack2_North_5: -245714117979840568
+      Alp_Attack2_Side_0: 3736759117689262283
+      Alp_Attack2_Side_1: -8537650007109821679
+      Alp_Attack2_Side_2: 8144708141532244104
+      Alp_Attack2_Side_3: 2401847859536444730
+      Alp_Attack2_Side_4: -6116351591044858471
+      Alp_Attack2_Side_5: -1753723518299292541
+      Alp_Attack2_South_0: -4371687867245756659
+      Alp_Attack2_South_1: -3964890215207589274
+      Alp_Attack2_South_2: -1377123325615273472
+      Alp_Attack2_South_3: -4808919690769639858
+      Alp_Attack2_South_4: -4135143965968624469
+      Alp_Attack2_South_5: 7126919768530231780
+      Alp_Attack_0: -5541957104841940446
+      Alp_Attack_1: 6860135019677138070
+      Alp_Attack_2: 3787746773730574516
+      Alp_Attack_3: -5434256000029116447
+      Alp_Attack_4: 2370341133785077522
+      Alp_Attack_5: -8950995348588729032
+      Alp_Attack_North_0: 8117653866119276620
+      Alp_Attack_North_1: 8802589858961329877
+      Alp_Attack_North_2: -9204336150929271107
+      Alp_Attack_North_3: 8349933825277480064
+      Alp_Attack_North_4: 3519263586736081283
+      Alp_Attack_North_5: -9018502861711819400
+      Alp_Attack_Side_0: 4964228055872045928
+      Alp_Attack_Side_1: 7541434458893856743
+      Alp_Attack_Side_2: -4357361005622366552
+      Alp_Attack_Side_3: 6159781491156456061
+      Alp_Attack_Side_4: 8465322598506568598
+      Alp_Attack_Side_5: -8712640655576475721
+      Alp_Attack_South_0: -4848582737041845585
+      Alp_Attack_South_1: -1180157953252881070
+      Alp_Attack_South_2: 1734405683957204944
+      Alp_Attack_South_3: 8580000066948859524
+      Alp_Attack_South_4: 1651973120469648041
+      Alp_Attack_South_5: 4519049694720704498
+      Alp_Dash_0: 5227024078593318058
+      Alp_Dash_1: -8313434593122265439
+      Alp_Dash_2: 7536570826445587162
+      Alp_Dash_3: 4216924822926792105
+      Alp_Dash_4: 5625757253116438964
+      Alp_Dash_5: 2465297957264952963
+      Alp_Dash_North_0: -5126348401747561300
+      Alp_Dash_North_1: -861888211445677275
+      Alp_Dash_North_2: -221209119017460582
+      Alp_Dash_North_3: 5226536480531126384
+      Alp_Dash_North_4: -1165236356453506842
+      Alp_Dash_North_5: 9188384549707466559
+      Alp_Dash_Side_0: 7981582532062449821
+      Alp_Dash_Side_1: 5476949083839381722
+      Alp_Dash_Side_2: 2834082568665174554
+      Alp_Dash_Side_3: -6811142454140572929
+      Alp_Dash_Side_4: -5825577171480346678
+      Alp_Dash_Side_5: -504833836665296218
+      Alp_Dash_South_0: -4397586678188979572
+      Alp_Dash_South_1: 6441903292629665460
+      Alp_Dash_South_2: -2858248696915422886
+      Alp_Dash_South_3: 3765369301355719025
+      Alp_Dash_South_4: -9113709465725291139
+      Alp_Dash_South_5: 5617771876734597690
+      Alp_Death_0: 5618113267026668389
+      Alp_Death_1: 3476092906813646073
+      Alp_Death_2: -5845715162868448026
+      Alp_Death_3: 7577862930434286993
+      Alp_Death_4: 6042271294073806527
+      Alp_Death_5: -636697572173132396
+      Alp_Idle_0: -6743802707238770271
+      Alp_Idle_1: -3023235672848034108
+      Alp_Idle_2: 3754406305327861328
+      Alp_Idle_3: 6905671302283061018
+      Alp_Idle_4: 193746464045452938
+      Alp_Idle_5: -2467571829570881322
+      Alp_Idle_North_0: -9182064581920636344
+      Alp_Idle_North_1: -3123875984814332679
+      Alp_Idle_North_2: -8316686501985474145
+      Alp_Idle_North_3: 3508841361344045899
+      Alp_Idle_North_4: -2381173822028060396
+      Alp_Idle_North_5: -3370909960336446709
+      Alp_Idle_Side_0: -3199591136023686208
+      Alp_Idle_Side_1: 1726098244015186287
+      Alp_Idle_Side_2: -9077062493380004394
+      Alp_Idle_Side_3: 6727406294179516817
+      Alp_Idle_Side_4: 3903950222594690539
+      Alp_Idle_Side_5: 2906516321671781122
+      Alp_Idle_South_0: 7702972821587911936
+      Alp_Idle_South_1: 6936856112093443081
+      Alp_Idle_South_2: -1916791775203251282
+      Alp_Idle_South_3: -4276915326620267078
+      Alp_Idle_South_4: 1895921860944330917
+      Alp_Idle_South_5: -476522350390272013
+      Alp_Run_0: 7396676115019143811
+      Alp_Run_1: 8362819885961334937
+      Alp_Run_2: -7115956308821040599
+      Alp_Run_3: -8759237260297212938
+      Alp_Run_4: -804026740942969149
+      Alp_Run_5: 707666491693563035
+      Alp_Run_6: -6617567488841754547
+      Alp_Run_7: 9011528062761152205
+      Alp_Run_North_0: 4531814679561829407
+      Alp_Run_North_1: 3018937739776590085
+      Alp_Run_North_2: 394630622811053007
+      Alp_Run_North_3: -2056769052162476264
+      Alp_Run_North_4: 8226556179517183017
+      Alp_Run_North_5: -1545888809256861215
+      Alp_Run_North_6: 6943509999889960483
+      Alp_Run_North_7: -5167987463800649155
+      Alp_Run_Side_0: 5414521887141674142
+      Alp_Run_Side_1: -5616765504928111684
+      Alp_Run_Side_2: -5002163723413021817
+      Alp_Run_Side_3: 6366232885947315382
+      Alp_Run_Side_4: 8935314147132820133
+      Alp_Run_Side_5: -909092898417671962
+      Alp_Run_Side_6: 2184118871669178982
+      Alp_Run_Side_7: -3124914433656629049
+      Alp_Run_South_0: 2358712003731577116
+      Alp_Run_South_1: -1064496487748618667
+      Alp_Run_South_2: 2131685916212639616
+      Alp_Run_South_3: -577027219211084278
+      Alp_Run_South_4: -2721822035297535060
+      Alp_Run_South_5: -5634457521413943195
+      Alp_Run_South_6: 5910610629727222997
+      Alp_Run_South_7: -5815192293297810306
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,81 @@
+# ==========================================================
+# Unity Generated & Local Folders
+# ==========================================================
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Asset Store tools & Addressables build cache
+/[Aa]ssets/AssetStoreTools*
+/[Aa]ssets/AddressableAssetsData/*/*.bin*
+/[Aa]ssets/StreamingAssets/aa.meta
+/[Aa]ssets/StreamingAssets/aa/*
+
+# ==========================================================
+# Third-Party Unity Asset Store Packages (Excluded per EULA)
+# See README.md for free package import links
+# ==========================================================
+/Assets/Kevin Iglesias/
+/Assets/Kevin Iglesias.meta
+/Assets/VertexRageStudio/
+/Assets/VertexRageStudio.meta
+
+# ==========================================================
+# Private R&D, Design Docs, Story Notes & Local AI Tooling
+# ==========================================================
+/docs/
+/Tools/
+/RawProps_GLB/
+/.local-archive/
+/GEMINI.md
+/CLAUDE.md
+/AGENTS.md
+/.agents/
+/.claude/
+/.cursor/
+/.gemini/
+
+# ==========================================================
+# IDE, Solution & Compiler Artifacts
+# ==========================================================
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.slnx
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+
+# ==========================================================
+# Packages, Builds, Backups & OS Files
+# ==========================================================
+*.unitypackage
+*.apk
+*.aab
+*.app
+*.blend1
+sysinfo.txt
+*.stackdump
+crashlytics-build.properties
+.DS_Store
+Thumbs.db
