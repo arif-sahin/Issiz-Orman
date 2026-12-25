@@ -25,8 +25,15 @@ namespace IssizOrman.World
 
         public LoreSignDataSO Data => data;
 
-        public string InteractPrompt =>
-            "[E] Oku: " + (data != null && !string.IsNullOrEmpty(data.title) ? data.title : "Yazıt");
+        public string InteractPrompt
+        {
+            get
+            {
+                string prefix = LocalizationService.IsEnglish ? "[E] Read: " : "[E] Oku: ";
+                string title = data != null ? data.GetLocalizedTitle() : (LocalizationService.IsEnglish ? "Inscription" : "Yazıt");
+                return prefix + title;
+            }
+        }
 
         public bool CanInteract =>
             data != null && (GameManager.Instance == null || GameManager.Instance.State == GameState.Playing);
@@ -92,9 +99,15 @@ namespace IssizOrman.World
 
             if (runeRenderer != null)
             {
+                // Guardrail #3: Clamp emission strictly to RGB <= 0.65 to stay Bloom-safe
+                Color safeEmission = new Color(
+                    Mathf.Clamp(data.runeColor.r, 0f, 0.65f),
+                    Mathf.Clamp(data.runeColor.g, 0f, 0.65f),
+                    Mathf.Clamp(data.runeColor.b, 0f, 0.65f),
+                    1f);
                 runeRenderer.GetPropertyBlock(_mpb);
                 _mpb.SetColor(BaseColorId, data.runeColor);
-                _mpb.SetColor(EmissionColorId, data.runeColor * 1.4f);
+                _mpb.SetColor(EmissionColorId, safeEmission);
                 runeRenderer.SetPropertyBlock(_mpb);
             }
         }

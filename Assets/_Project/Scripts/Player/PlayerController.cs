@@ -58,6 +58,7 @@ namespace IssizOrman.Player
         public event Action OnDashEnded;
 
         public bool IsDashing => _dashTimer > 0f;
+        public bool HasBufferedDash => _bufferedDashTimer > 0f;
         public bool IsAttackLunging => _lungeRemainingDuration > 0f && _lungeTotalDistance > 0.001f;
         public Vector3 FacingDirection => _facingDirection;
         public float MoveSpeedMultiplier { get; private set; } = 1f;
@@ -76,7 +77,7 @@ namespace IssizOrman.Player
 
         private readonly List<DashAfterimage> _afterimages = new List<DashAfterimage>(8);
         private readonly List<RaycastResult> _uiRaycastResults = new List<RaycastResult>(16);
-        private readonly Collider[] _lungeBlockBuffer = new Collider[16];
+        private readonly Collider[] _lungeBlockBuffer = new Collider[32];
         private PointerEventData _uiPointerEventData;
 
         private CharacterController _controller;
@@ -400,7 +401,11 @@ namespace IssizOrman.Player
             {
                 if (state == GameState.LoreReading)
                 {
-                    gm.CloseLoreSign();
+                    IssizOrman.UI.RuneDecodeOverlay overlay = FindFirstObjectByType<IssizOrman.UI.RuneDecodeOverlay>();
+                    if (overlay == null || !overlay.SkipModalDecodeIfRunning())
+                    {
+                        gm.CloseLoreSign();
+                    }
                     return true;
                 }
                 if (state == GameState.InventoryOpen)
@@ -416,10 +421,14 @@ namespace IssizOrman.Player
                 return false;
             }
 
-            // E closes Lore Modal when reading.
+            // E closes Lore Modal when reading (first press finishes wave decode if still animating).
             if (state == GameState.LoreReading && kb.eKey.wasPressedThisFrame)
             {
-                gm.CloseLoreSign();
+                IssizOrman.UI.RuneDecodeOverlay overlay = FindFirstObjectByType<IssizOrman.UI.RuneDecodeOverlay>();
+                if (overlay == null || !overlay.SkipModalDecodeIfRunning())
+                {
+                    gm.CloseLoreSign();
+                }
                 return true;
             }
 
@@ -481,13 +490,14 @@ namespace IssizOrman.Player
                     ? playerCombat.GetPointerAimDirection(pointerScreenPos, _facingDirection)
                     : _facingDirection;
 
-                if (aimDir.sqrMagnitude > 0.001f)
+                // Do not twist facing early if the click will merely buffer; ExecuteAttack snaps facing on launch.
+                Vector3 resolvedAim = aimDir.sqrMagnitude > 0.001f ? aimDir.normalized : _facingDirection;
+                if (!playerCombat.IsAttacking)
                 {
-                    _facingDirection = aimDir.normalized;
-                    visualRig?.SetFacing(_facingDirection);
+                    _facingDirection = resolvedAim;
                 }
 
-                playerCombat.TryAttack(_facingDirection);
+                playerCombat.TryAttack(resolvedAim);
             }
 
             // Unlockable Kut Active Skill (RMB with zero-GC UI RaycastAll blocking, or keyboard F).
@@ -859,7 +869,7 @@ namespace IssizOrman.Player
                 if (targetHealth != null && targetHealth.IsDead)
                     continue;
 
-                Vector3 closest = col.ClosestPoint(probeOrigin);
+                Vector3 closest = (col is MeshCollider mc && !mc.convex) ? col.bounds.ClosestPoint(probeOrigin) : col.ClosestPoint(probeOrigin);
                 Vector3 toTarget = closest - transform.position;
                 toTarget.y = 0f;
 
@@ -909,7 +919,7 @@ namespace IssizOrman.Player
                 if (targetHealth != null && targetHealth.IsDead)
                     continue;
 
-                Vector3 closest = col.ClosestPoint(probeOrigin);
+                Vector3 closest = (col is MeshCollider mc && !mc.convex) ? col.bounds.ClosestPoint(probeOrigin) : col.ClosestPoint(probeOrigin);
                 Vector3 toTarget = closest - transform.position;
                 toTarget.y = 0f;
 
@@ -1076,6 +1086,8 @@ namespace IssizOrman.Player
             CameraFollow3D.Instance?.Shake(0.24f, 0.15f);
             if (!IsDashing && (_health == null || !_health.IsDead))
             {
+                // Brief stagger move-lock prevents foot-sliding during the full-body Hit clip
+                ApplyTemporaryMoveLock(0.18f);
                 visualRig?.TriggerHitReact();
             }
         }

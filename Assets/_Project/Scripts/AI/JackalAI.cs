@@ -167,6 +167,7 @@ namespace IssizOrman.AI
         private float _stateDuration;
         private float _repathTimer;
         private float _patrolWaitTimer;
+        private float _leashReturnTimer;
         private int _currentPatrolVariant;
         private bool _hasRolledPatrolVariant;
         private int _waypointIndex;
@@ -351,7 +352,7 @@ namespace IssizOrman.AI
                 return;
             }
 
-            if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing)
+            if (Time.timeScale <= 0.001f || (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing))
             {
                 if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
                 {
@@ -511,6 +512,11 @@ namespace IssizOrman.AI
             if (_commandHowlCooldownTimer > 0f)
             {
                 _commandHowlCooldownTimer = Mathf.Max(0f, _commandHowlCooldownTimer - dt);
+            }
+
+            if (_leashReturnTimer > 0f)
+            {
+                _leashReturnTimer = Mathf.Max(0f, _leashReturnTimer - dt);
             }
 
             if (_feintCooldownTimer > 0f)
@@ -690,6 +696,8 @@ namespace IssizOrman.AI
             {
                 _agent.SetDestination(_target.position);
             }
+            // Hold fallback path briefly so UpdateFlankApproach doesn't immediately overwrite it on the next frame.
+            _repathTimer = Mathf.Max(_repathTimer, 0.65f);
         }
 
         private void ResetStuckWatchdog()
@@ -2559,6 +2567,18 @@ namespace IssizOrman.AI
                 return;
             }
 
+            // Align rear-paw dust behind active wolf facing rather than static world -Z
+            Vector3 facing = _lungeDirection.sqrMagnitude > 0.01f
+                ? _lungeDirection.normalized
+                : (_target != null ? (_target.position - transform.position) : transform.forward);
+            facing.y = 0f;
+            if (facing.sqrMagnitude > 0.001f)
+            {
+                facing.Normalize();
+                _pawDustPs.transform.position = transform.position - facing * 0.22f + Vector3.up * 0.06f;
+                _pawDustPs.transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
+            }
+
             // Strictly Bloom-safe Guardrail #3 colors (RGB <= 0.64, alpha <= 0.42)
             var main = _pawDustPs.main;
             main.startColor = useEmberTint
@@ -2973,6 +2993,9 @@ namespace IssizOrman.AI
         private void ReturnHome()
         {
             _state = JackalState.Patrol;
+            _leashReturnTimer = 2.2f;
+            _patrolWaitTimer = 0f;
+            _hasRolledPatrolVariant = false;
             _hasAlertedPack = false;
             _hasCompletedInitialOrbit = false;
             _visualArcY = 0f;
@@ -2988,7 +3011,10 @@ namespace IssizOrman.AI
             {
                 _agent.isStopped = false;
                 RefreshAgentSpeed();
-                _agent.SetDestination(_homePosition);
+                Vector3 dest = NavMesh.SamplePosition(_homePosition, out NavMeshHit homeHit, 3.0f, NavMesh.AllAreas)
+                    ? homeHit.position
+                    : _homePosition;
+                _agent.SetDestination(dest);
             }
         }
 
@@ -3100,7 +3126,7 @@ namespace IssizOrman.AI
 
         private bool CanDetectTarget()
         {
-            if (_target == null || IsTargetDead())
+            if (_leashReturnTimer > 0f || _target == null || IsTargetDead())
             {
                 return false;
             }

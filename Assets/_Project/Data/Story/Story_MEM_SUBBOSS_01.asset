@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a144fd238d9b44347b69972acbf8cfa1, type: 3}
+  m_Name: Story_MEM_SUBBOSS_01
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.LoreSignDataSO
+  signId: MEM_SUBBOSS_01
+  signType: 4
+  isMemoryAwakening: 1
+  title: "Sis Araland\u0131"
+  bodyText: "Canavar devrildi\u011Finde sis bir anl\u0131\u011F\u0131na araland\u0131.
+    Bu silahlar... yaln\u0131z benim i\xE7in b\u0131rak\u0131lmam\u0131\u015F."
+  titleEn: The Mist Parted
+  bodyTextEn: As the beast fell, the mist parted for a breath. These arms... were
+    not left behind by chance.
+  gokturkOverride: 
+  runeColor: {r: 0.62, g: 0.48, b: 0.24, a: 1}

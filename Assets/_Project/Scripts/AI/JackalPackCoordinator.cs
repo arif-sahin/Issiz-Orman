@@ -641,7 +641,7 @@ namespace IssizOrman.AI
 
             if (!NavMesh.SamplePosition(from, out NavMeshHit startHit, 1.5f, NavMesh.AllAreas))
             {
-                return true;
+                return false;
             }
 
             if (NavMesh.CalculatePath(startHit.position, to, NavMesh.AllAreas, _reachabilityPath))

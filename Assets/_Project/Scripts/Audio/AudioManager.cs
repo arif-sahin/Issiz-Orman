@@ -140,6 +140,13 @@ namespace IssizOrman.Audio
         private float _combatWeight;
         private float _bossWeight;
         private float _ambientWeight = 0.85f;
+        private float _lastRuneDecodeTickTime = -10f;
+
+        private AudioClip[] _weaponEquipClips;
+        private AudioClip[] _runeChimeClips;
+        private AudioClip[] _stoneRumbleClips;
+
+        public int LoadedRealCc0ClipCount { get; private set; }
 
         private const int SampleRate = 44100;
         // 4 bars @ 100 BPM = 9.60s so all 3 adaptive music layers stay beat-locked
@@ -158,6 +165,7 @@ namespace IssizOrman.Audio
             AudioListener.volume = _isMuted ? 0f : 1f;
 
             EnsureAudioSources();
+            TryLoadCc0ResourcesLibrary();
             TryLoadResourcesHeroClips();
             TryLoadResourcesPredatorClips();
             SyncLegacyAndHeroSwordClips();
@@ -860,6 +868,68 @@ namespace IssizOrman.Audio
             PlayRandomClip(uiClickClips, 0.56f, 0.95f, 1.06f);
         }
 
+        public void PlayOneShotExternal(AudioClip clip, float volumeScale = 0.85f, float pitch = 1.0f)
+        {
+            if (clip == null || _sfxPool == null || _sfxPool.Length == 0)
+                return;
+
+            float now = Time.unscaledTime;
+            int slot = AcquireOneShotSfxSourceSlot(now);
+            AudioSource source = _sfxPool[slot];
+            float clampedPitch = Mathf.Clamp(pitch, 0.5f, 1.6f);
+
+            source.volume = 1f;
+            source.pitch = clampedPitch;
+            source.PlayOneShot(clip, Mathf.Clamp01(volumeScale * sfxVolume));
+
+            if (_sfxSourceBusyUntil != null && slot >= 0 && slot < _sfxSourceBusyUntil.Length)
+            {
+                _sfxSourceBusyUntil[slot] = now + (clip.length / Mathf.Max(0.25f, clampedPitch));
+            }
+        }
+
+        public void PlayWeaponEquip()
+        {
+            if (HasAnyClip(_weaponEquipClips))
+                PlayRandomClip(_weaponEquipClips, 0.86f, 0.95f, 1.05f);
+            else
+                PlayRandomClip(swordSwingClips, 0.72f, 1.12f, 1.22f);
+        }
+
+        public void PlayRuneDecodeStart()
+        {
+            if (HasAnyClip(_stoneRumbleClips))
+                PlayRandomClip(_stoneRumbleClips, 0.52f, 0.82f, 0.94f);
+            if (HasAnyClip(_runeChimeClips))
+                PlayRandomClip(_runeChimeClips, 0.62f, 0.92f, 1.04f);
+            else
+                PlayLoreOpen();
+        }
+
+        public void PlayRuneDecodeTick()
+        {
+            float now = Time.unscaledTime;
+            if (now - _lastRuneDecodeTickTime < 0.085f)
+                return;
+
+            _lastRuneDecodeTickTime = now;
+            if (HasAnyClip(_runeChimeClips))
+                PlayRandomClip(_runeChimeClips, 0.14f, 1.38f, 1.62f);
+            else if (HasAnyClip(uiClickClips))
+                PlayRandomClip(uiClickClips, 0.16f, 1.35f, 1.55f);
+        }
+
+        public void PlayMemoryAwakening()
+        {
+            PlayWeaponEquip();
+            if (HasAnyClip(_stoneRumbleClips))
+                PlayRandomClip(_stoneRumbleClips, 0.58f, 0.78f, 0.88f);
+            if (HasAnyClip(_runeChimeClips))
+                PlayRandomClip(_runeChimeClips, 0.76f, 0.88f, 0.98f);
+            else
+                PlayShrineBlessing();
+        }
+
         public void PlayVictory()
         {
             if (Time.unscaledTime - _lastVictoryTime < 0.5f)
@@ -1147,6 +1217,91 @@ namespace IssizOrman.Audio
             }
         }
 
+        private void TryLoadCc0ResourcesLibrary()
+        {
+            AudioClip[] sfxAll = Resources.LoadAll<AudioClip>("Audio/SFX");
+            AudioClip[] ambAll = Resources.LoadAll<AudioClip>("Audio/Ambient");
+            LoadedRealCc0ClipCount = (sfxAll != null ? sfxAll.Length : 0) + (ambAll != null ? ambAll.Length : 0);
+
+            if (ambAll != null && ambAll.Length > 0 && ambientForestLoop == null)
+            {
+                AudioClip preferredAmb = FindClipByPrefix(ambAll, "amb_forest_void_01") ?? ambAll[0];
+                if (preferredAmb != null)
+                    ambientForestLoop = preferredAmb;
+            }
+
+            if (sfxAll == null || sfxAll.Length == 0)
+                return;
+
+            AssignMatchingClips(sfxAll, ref swordSwingClips, "sfx_sword_swing");
+            AssignMatchingClips(sfxAll, ref greatSwordWhooshClips, "sfx_sword_swing");
+            AssignMatchingClips(sfxAll, ref greatSwordEdgeWhistleClips, "sfx_dash");
+            AssignMatchingClips(sfxAll, ref greatSwordFinisherShimmerClips, "sfx_rune_chime");
+            AssignMatchingClips(sfxAll, ref swordHitClips, "sfx_hit_flesh");
+            AssignMatchingClips(sfxAll, ref greatSwordMetalBiteClips, "sfx_hit_metal");
+            AssignMatchingClips(sfxAll, ref greatSwordFleshThumpClips, "sfx_hit_flesh");
+            AssignMatchingClips(sfxAll, ref finisherRuneResonanceClips, "sfx_stone_rumble");
+
+            AssignMatchingClips(sfxAll, ref dashClips, "sfx_dash");
+            AssignMatchingClips(sfxAll, ref footstepClips, "sfx_step_");
+            AssignMatchingClips(sfxAll, ref playerHurtClips, "sfx_player_hurt");
+
+            AssignMatchingClips(sfxAll, ref alphaHowlCommandClips, "sfx_wolf_howl");
+            AssignMatchingClips(sfxAll, ref jackalHowlClips, "sfx_wolf_howl");
+            AssignMatchingClips(sfxAll, ref wolfGrowlWarnClips, "sfx_wolf_roar");
+            AssignMatchingClips(sfxAll, ref wolfSnarlTelegraphClips, "sfx_wolf_bark");
+            AssignMatchingClips(sfxAll, ref wolfBiteSnapClips, "sfx_hit_flesh");
+            AssignMatchingClips(sfxAll, ref wolfPounceWhooshClips, "sfx_dash");
+            AssignMatchingClips(sfxAll, ref wolfHitYelpClips, "sfx_wolf_hurt");
+            AssignMatchingClips(sfxAll, ref jackalHurtClips, "sfx_wolf_hurt");
+            AssignMatchingClips(sfxAll, ref wolfDeathWhimperClips, "sfx_wolf_die");
+            AssignMatchingClips(sfxAll, ref jackalDeathClips, "sfx_wolf_die");
+            AssignMatchingClips(sfxAll, ref wolfPawDirtClips, "sfx_step_dirt");
+
+            AssignMatchingClips(sfxAll, ref bossShockwaveClips, "sfx_kut_skill");
+            AssignMatchingClips(sfxAll, ref trapTriggerClips, "sfx_trap_snap");
+            AssignMatchingClips(sfxAll, ref shrineBlessingClips, "sfx_rune_chime");
+            AssignMatchingClips(sfxAll, ref lootPickupClips, "sfx_pickup_");
+            AssignMatchingClips(sfxAll, ref potionDrinkClips, "sfx_pickup_item");
+            AssignMatchingClips(sfxAll, ref loreOpenClips, "sfx_ui_lore_open");
+            AssignMatchingClips(sfxAll, ref uiClickClips, "sfx_wood_hit");
+
+            AssignMatchingClips(sfxAll, ref _weaponEquipClips, "sfx_sword_equip");
+            AssignMatchingClips(sfxAll, ref _runeChimeClips, "sfx_rune_chime");
+            AssignMatchingClips(sfxAll, ref _stoneRumbleClips, "sfx_stone_rumble");
+        }
+
+        private static void AssignMatchingClips(AudioClip[] pool, ref AudioClip[] targetSlot, string prefix)
+        {
+            if (HasAnyClip(targetSlot) || pool == null || pool.Length == 0 || string.IsNullOrEmpty(prefix))
+                return;
+
+            var matches = new System.Collections.Generic.List<AudioClip>();
+            for (int i = 0; i < pool.Length; i++)
+            {
+                if (pool[i] != null && pool[i].name.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase))
+                    matches.Add(pool[i]);
+            }
+
+            if (matches.Count > 0)
+            {
+                matches.Sort((a, b) => string.Compare(a.name, b.name, System.StringComparison.OrdinalIgnoreCase));
+                targetSlot = matches.ToArray();
+            }
+        }
+
+        private static AudioClip FindClipByPrefix(AudioClip[] all, string prefix)
+        {
+            if (all == null)
+                return null;
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].name.StartsWith(prefix, System.StringComparison.OrdinalIgnoreCase))
+                    return all[i];
+            }
+            return null;
+        }
+
         private void SyncLegacyAndPredatorWolfClips()
         {
             if (!HasAnyClip(alphaHowlCommandClips) && HasAnyClip(jackalHowlClips))
@@ -1303,10 +1458,9 @@ namespace IssizOrman.Audio
             AudioSource source = _sfxPool[slot];
             float chosenPitch = UnityEngine.Random.Range(minPitch, maxPitch);
 
-            source.clip = clip;
-            source.volume = Mathf.Clamp01(volumeScale * sfxVolume);
+            source.volume = 1f;
             source.pitch = chosenPitch;
-            source.Play();
+            source.PlayOneShot(clip, Mathf.Clamp01(volumeScale * sfxVolume));
 
             if (_sfxSourceBusyUntil != null && slot >= 0 && slot < _sfxSourceBusyUntil.Length)
             {

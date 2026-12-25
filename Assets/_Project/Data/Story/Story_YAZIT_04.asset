@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a144fd238d9b44347b69972acbf8cfa1, type: 3}
+  m_Name: Story_YAZIT_04
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.LoreSignDataSO
+  signId: YAZIT_04
+  signType: 3
+  isMemoryAwakening: 0
+  title: "IV. Ge\xE7i\u015F E\u015Fi\u011Fi Yaz\u0131t\u0131"
+  bodyText: "E\u015Fi\u011Fi bekleyen ne \xF6l\xFCd\xFCr ne diri. Ge\xE7mek isteyen
+    \xF6nce unuttu\u011Fu borcu \xF6der."
+  titleEn: IV. Threshold of the Watcher
+  bodyTextEn: The watcher at the gate is neither dead nor living. Who seeks passage
+    must first face the debt forgotten.
+  gokturkOverride: 
+  runeColor: {r: 0.64, g: 0.5, b: 0.24, a: 1}

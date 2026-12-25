@@ -15,6 +15,7 @@ namespace IssizOrman.Core
         public int CurrentHealth { get; private set; }
         public bool IsDead => CurrentHealth <= 0;
         public bool IsInvulnerable { get; set; }
+        public float DamageReduction { get; set; }
         public float NormalizedHealth => maxHealth > 0 ? (float)CurrentHealth / maxHealth : 0f;
         public Color HitFlashColor => hitFlashColor;
         public float HitFlashDuration => hitFlashDuration;
@@ -71,9 +72,13 @@ namespace IssizOrman.Core
                 return false;
             }
 
-            CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
+            int mitigated = DamageReduction > 0.001f
+                ? Mathf.Max(1, Mathf.RoundToInt(amount * (1f - Mathf.Clamp(DamageReduction, 0f, 0.75f))))
+                : amount;
+
+            CurrentHealth = Mathf.Max(0, CurrentHealth - mitigated);
             OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
-            OnDamaged?.Invoke(amount, hitDirection, source);
+            OnDamaged?.Invoke(mitigated, hitDirection, source);
 
             if (CurrentHealth <= 0)
             {

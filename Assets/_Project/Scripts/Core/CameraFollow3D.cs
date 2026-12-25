@@ -146,6 +146,11 @@ namespace IssizOrman.Core
             // 2. Smooth 0.95s SmoothStep swoop from Main Menu diorama into 51-degree gameplay camera
             if (_isSwoopingFromMenu)
             {
+                if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing)
+                {
+                    return;
+                }
+
                 ResetImpulses();
                 float swoopDt = Time.unscaledDeltaTime;
                 _swoopElapsed += swoopDt;
@@ -172,12 +177,21 @@ namespace IssizOrman.Core
                 return;
             }
 
-            // 3. Standard Gameplay 3/4 Follow + Look-Ahead + Directional Bump + Shake
+            // 3. Standard Gameplay 3/4 Follow + Look-Ahead + Terrain Clearance + Directional Bump + Shake
             float dt = Time.deltaTime;
             if (dt > 0.0001f)
             {
                 UpdateLookAhead(dt);
                 Vector3 desiredPos = target.position + offset + _currentLookAhead;
+                // Keep camera safely above uneven Unity Terrain hillsides
+                Terrain activeTerrain = Terrain.activeTerrain;
+                if (activeTerrain != null)
+                {
+                    float terrainY = activeTerrain.SampleHeight(desiredPos) + activeTerrain.transform.position.y;
+                    float minCamY = terrainY + 2.4f;
+                    if (desiredPos.y < minCamY)
+                        desiredPos.y = minCamY;
+                }
                 _basePosition = Vector3.SmoothDamp(_basePosition, desiredPos, ref _velocity, smoothTime);
             }
 
@@ -333,8 +347,12 @@ namespace IssizOrman.Core
             }
             else if (newState == GameState.Playing && !_wasInMenuFrame)
             {
+                // Returning from LoreReading / InventoryOpen / Paused: keep smooth camera pose without snapping!
                 _isSwoopingFromMenu = false;
-                SnapToInitialPose();
+                if (!_initialized)
+                {
+                    SnapToInitialPose();
+                }
             }
             else if (newState == GameState.MainMenu)
             {

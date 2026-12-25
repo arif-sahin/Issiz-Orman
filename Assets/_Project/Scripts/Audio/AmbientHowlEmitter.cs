@@ -24,35 +24,17 @@ namespace IssizOrman.Audio
         [SerializeField] private float minPitch = 0.82f;
         [SerializeField] private float maxPitch = 1.08f;
 
-        private AudioSource _spatialSource;
         private float _timer;
 
         private void Awake()
         {
-            _spatialSource = GetComponent<AudioSource>();
-            if (_spatialSource == null)
-            {
-                _spatialSource = gameObject.AddComponent<AudioSource>();
-            }
-
-            ConfigureSpatialSource();
             _timer = Random.Range(initialDelayMin, initialDelayMax);
-        }
-
-        private void Start()
-        {
-            if (_spatialSource != null && AudioManager.Instance != null && _spatialSource.outputAudioMixerGroup == null)
-            {
-                _spatialSource.outputAudioMixerGroup = AudioManager.Instance.AmbientMixerGroup != null
-                    ? AudioManager.Instance.AmbientMixerGroup
-                    : AudioManager.Instance.SfxMixerGroup;
-            }
         }
 
         private void Update()
         {
             GameManager gm = GameManager.Instance;
-            if (gm == null || gm.State != GameState.Playing)
+            if (gm == null || gm.State != GameState.Playing || Time.timeScale <= 0.001f)
             {
                 return;
             }
@@ -65,18 +47,6 @@ namespace IssizOrman.Audio
 
             PlayDistantHowl(gm.PlayerTransform);
             _timer = Random.Range(minInterval, maxInterval);
-        }
-
-        private void ConfigureSpatialSource()
-        {
-            _spatialSource.playOnAwake = false;
-            _spatialSource.loop = false;
-            _spatialSource.spatialBlend = Mathf.Clamp(spatialBlend, 0.72f, 0.95f);
-            _spatialSource.rolloffMode = AudioRolloffMode.Logarithmic;
-            _spatialSource.minDistance = minDistance;
-            _spatialSource.maxDistance = maxDistance;
-            _spatialSource.dopplerLevel = 0f;
-            _spatialSource.spread = 35f;
         }
 
         private void PlayDistantHowl(Transform playerTransform)

@@ -16,6 +16,8 @@
 /[Aa]ssets/AddressableAssetsData/*/*.bin*
 /[Aa]ssets/StreamingAssets/aa.meta
 /[Aa]ssets/StreamingAssets/aa/*
+/Assets/TextMesh Pro/Examples & Extras/
+/Assets/TextMesh Pro/Examples & Extras.meta
 
 # ==========================================================
 # Third-Party Unity Asset Store Packages (Excluded per EULA)

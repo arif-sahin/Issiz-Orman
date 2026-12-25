@@ -21,8 +21,10 @@ namespace IssizOrman.World
         [SerializeField] private float magnetRadius = 2.4f;
         [SerializeField] private float magnetSpeed = 7.5f;
         [SerializeField] private float autoCollectRadius = 1.05f;
+        [SerializeField] private float spawnGraceDelay = 0.45f;
 
         private bool _collected;
+        private float _spawnAge;
         private Vector3 _initialVisualLocalPos;
         private MaterialPropertyBlock _mpb;
         private float _phaseOffset;
@@ -51,7 +53,7 @@ namespace IssizOrman.World
 
         private void Update()
         {
-            if (_collected)
+            if (_collected || Time.timeScale <= 0.001f)
             {
                 return;
             }
@@ -61,8 +63,12 @@ namespace IssizOrman.World
                 return;
             }
 
+            _spawnAge += Time.deltaTime;
             AnimateVisual();
-            UpdateMagneticPull();
+            if (_spawnAge >= spawnGraceDelay)
+            {
+                UpdateMagneticPull();
+            }
         }
 
         public void Initialize(LootItemSO lootItem)
@@ -115,8 +121,14 @@ namespace IssizOrman.World
 
             if (distSq <= magnetRadius * magnetRadius && distSq > 0.0001f)
             {
-                Vector3 move = delta.normalized * (magnetSpeed * Time.deltaTime);
-                transform.position += move;
+                Vector3 nextPos = transform.position + delta.normalized * (magnetSpeed * Time.deltaTime);
+                Terrain activeTerrain = Terrain.activeTerrain;
+                if (activeTerrain != null)
+                {
+                    float groundY = activeTerrain.SampleHeight(nextPos) + activeTerrain.transform.position.y;
+                    nextPos.y = Mathf.Max(groundY + 0.12f, Mathf.Lerp(nextPos.y, player.position.y + 0.35f, Time.deltaTime * 6f));
+                }
+                transform.position = nextPos;
             }
         }
 
@@ -153,9 +165,14 @@ namespace IssizOrman.World
                 }
 
                 glowRenderer.GetPropertyBlock(_mpb);
+                Color safeTint = new Color(
+                    Mathf.Clamp(item.tintColor.r, 0f, 0.65f),
+                    Mathf.Clamp(item.tintColor.g, 0f, 0.65f),
+                    Mathf.Clamp(item.tintColor.b, 0f, 0.65f),
+                    1f);
                 _mpb.SetColor(BaseColorId, item.tintColor);
                 _mpb.SetColor(ColorId, item.tintColor);
-                _mpb.SetColor(EmissionColorId, item.tintColor * 1.35f);
+                _mpb.SetColor(EmissionColorId, safeTint);
                 glowRenderer.SetPropertyBlock(_mpb);
             }
         }

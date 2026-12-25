@@ -13,10 +13,15 @@ MonoBehaviour:
   m_Name: Lore_04_KadimSunak
   m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.LoreSignDataSO
   signId: lore_04_kadim_sunak
+  signType: 3
+  isMemoryAwakening: 0
   title: "IV. Kadim Sunak ve Kara \xC7akal"
   bodyText: "Buras\u0131 Iss\u0131z Orman'\u0131n kalbi, Kutlu Damga'n\u0131n m\xFCh\xFCrlendi\u011Fi
     a\xE7\u0131kl\u0131kt\u0131r.\nS\xFCr\xFCn\xFCn efendisi Kara \xC7akal d\xFC\u015Fmeden
     sunak uyanmaz.\nTa\u015F siperleri kullan; g\xF6lgeyi da\u011F\u0131t ve Kadim
     Suna\u011F\u0131 m\xFCh\xFCrle."
+  titleEn: Ancient Inscription
+  bodyTextEn: Beyond the standing stones awaits the Alpha of the pack. Silence its
+    command howl to awaken the altar.
+  gokturkOverride: 
   runeColor: {r: 0.98, g: 0.78, b: 0.28, a: 1}
-  signType: 3

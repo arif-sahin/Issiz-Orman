@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd13cb2281f20df468a419b9abcc81f0, type: 3}
+  m_Name: Weapon_Unarmed
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.WeaponDefinition
+  weaponId: weapon_unarmed
+  displayNameTr: "Silahs\u0131z"
+  displayNameEn: Unarmed
+  category: 0
+  isArmed: 0
+  allowOffHandShield: 0
+  weaponModelPrefab: {fileID: 0}
+  handLocalPosition: {x: 0, y: 0, z: 0}
+  handLocalEuler: {x: 0, y: 0, z: 0}
+  handLocalScale: {x: 1, y: 1, z: 1}
+  swordBaseLocalOffset: {x: 0, y: 0.12, z: 0}
+  swordTipLocalOffset: {x: 0, y: 1.04, z: 0.04}
+  animatorOverrideController: {fileID: 22100000, guid: 2c9f6d79f1f42aa4992a6c7c267416f9, type: 2}
+  attackSpeedScale: 1
+  baseDamage: 10
+  baseRange: 1.85
+  closeGraceRadius: 0.85
+  comboResetWindow: 0.55
+  comboSteps:
+  - baseDamage: 10
+    rangeBonus: 0
+    arcDegrees: 95
+    sweepSign: 1
+    lungeDistance: 0.16
+    lungeDuration: 0.07
+    hitStopDuration: 0.028
+    knockbackScale: 0.65
+    deferredKnockbackDistance: 0.14
+    fallbackSwingStart: 0.08
+    fallbackHitImpact: 0.16
+    fallbackSwingEnd: 0.24
+    fallbackComboCancel: 0.28
+    maxSafetyDuration: 0.55
+  - baseDamage: 13
+    rangeBonus: 0.05
+    arcDegrees: 100
+    sweepSign: -1
+    lungeDistance: 0.2
+    lungeDuration: 0.08
+    hitStopDuration: 0.032
+    knockbackScale: 0.8
+    deferredKnockbackDistance: 0.18
+    fallbackSwingStart: 0.09
+    fallbackHitImpact: 0.18
+    fallbackSwingEnd: 0.27
+    fallbackComboCancel: 0.31
+    maxSafetyDuration: 0.58
+  - baseDamage: 17
+    rangeBonus: 0.1
+    arcDegrees: 110
+    sweepSign: 1
+    lungeDistance: 0.25
+    lungeDuration: 0.09
+    hitStopDuration: 0.045
+    knockbackScale: 1.05
+    deferredKnockbackDistance: 0.28
+    fallbackSwingStart: 0.1
+    fallbackHitImpact: 0.2
+    fallbackSwingEnd: 0.3
+    fallbackComboCancel: 0.35
+    maxSafetyDuration: 0.64
+  hasSlashVfx: 0
+  slashArcColor: {r: 0.42, g: 0.48, b: 0.52, a: 0.25}
+  finisherSlashColor: {r: 0.5, g: 0.55, b: 0.58, a: 0.28}
+  swingClips:
+  - {fileID: 8300000, guid: 6cd2015480b870f4faa28b4a4de59a10, type: 3}
+  - {fileID: 8300000, guid: b90a25a5ba7540e4690f2d4d26c316c5, type: 3}
+  hitClips:
+  - {fileID: 8300000, guid: 0a0019f83148cb34296c55c3b15fc5df, type: 3}
+  - {fileID: 8300000, guid: 8e6d71703cfae614f9decd695b058d9a, type: 3}
+  equipClip: {fileID: 0}

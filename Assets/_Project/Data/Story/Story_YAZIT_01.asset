@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a144fd238d9b44347b69972acbf8cfa1, type: 3}
+  m_Name: Story_YAZIT_01
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.LoreSignDataSO
+  signId: YAZIT_01
+  signType: 0
+  isMemoryAwakening: 0
+  title: "I. Uyan\u0131\u015F Yaz\u0131t\u0131"
+  bodyText: "Burada r\xFCzg\xE2r bile esmez. Orman\u0131n sesini m\xFChre g\xF6md\xFCk;
+    sak\u0131n arkana bakma."
+  titleEn: I. Inscription of Awakening
+  bodyTextEn: Even the wind dares not breathe here. We buried the forest's voice
+    beneath the seal; do not look back.
+  gokturkOverride: 
+  runeColor: {r: 0.24, g: 0.6, b: 0.64, a: 1}

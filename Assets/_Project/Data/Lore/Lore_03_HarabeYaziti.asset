@@ -13,10 +13,15 @@ MonoBehaviour:
   m_Name: Lore_03_HarabeYaziti
   m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.LoreSignDataSO
   signId: lore_03_harabe_yaziti
+  signType: 2
+  isMemoryAwakening: 0
   title: "III. Yol Kenar\u0131 Harabesi"
   bodyText: "Eski korucular bu y\u0131k\u0131k ta\u015Flar\u0131n ard\u0131nda son
     ate\u015Flerini yakt\u0131.\nAh\u015Fap barikatlar\u0131 k\u0131l\u0131c\u0131nla
     k\u0131r\u0131p kestirme ge\xE7it a\xE7abilir, kapanlara \xE7akallar\u0131 \xE7ekebilirsin.\nKalan
     \u015Fifa iksirlerini ku\u015Fan ve [Q] ile yaralar\u0131n\u0131 sar."
+  titleEn: Ancient Inscription
+  bodyTextEn: Rotten barricades hide old supplies and rusting traps. Shatter the
+    timbers and mind your footing.
+  gokturkOverride: 
   runeColor: {r: 0.32, g: 0.88, b: 0.62, a: 1}
-  signType: 2

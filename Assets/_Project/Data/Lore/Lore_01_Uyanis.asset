@@ -13,11 +13,16 @@ MonoBehaviour:
   m_Name: Lore_01_Uyanis
   m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.LoreSignDataSO
   signId: lore_01_uyanis
+  signType: 0
+  isMemoryAwakening: 0
   title: "I. Uyan\u0131\u015F Yaz\u0131t\u0131"
   bodyText: "Ad\u0131n\u0131 unutan yolcu, so\u011Fuk ay alt\u0131nda uyan\u0131r.\nElindeki
     pusat eski bir yeminin izini ta\u015F\u0131r; yol g\xF6lgeye \xE7\u0131kar.\n\n[WASD]
     Y\xFCr\xFC   \u2022   [Sol T\u0131k] K\u0131l\u0131\xE7 Savur   \u2022   [Bo\u015Fluk]
     At\u0131l\n[E] Etkile\u015Fim   \u2022   [Q] \u015Eifa \u0130ksiri   \u2022  
     [Tab] \xC7anta"
+  titleEn: Ancient Inscription
+  bodyTextEn: You awaken in the Desolate Forest with no memory of who you are. Follow
+    the pale trail, wield your blade, and listen to the stones.
+  gokturkOverride: 
   runeColor: {r: 0.28, g: 0.82, b: 0.86, a: 1}
-  signType: 0

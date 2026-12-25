@@ -19,12 +19,12 @@ namespace IssizOrman.Player
         public IInteractable CurrentTarget { get; private set; }
         public event Action<IInteractable> OnTargetChanged;
 
-        private readonly Collider[] _overlapBuffer = new Collider[24];
+        private readonly Collider[] _overlapBuffer = new Collider[48];
         private float _scanTimer;
 
         private void Update()
         {
-            if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing)
+            if (Time.timeScale <= 0.001f || (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing))
             {
                 SetTarget(null);
                 return;
@@ -79,7 +79,10 @@ namespace IssizOrman.Player
                 if (interactable == null || !interactable.CanInteract)
                     continue;
 
-                Vector3 delta = col.transform.position - transform.position;
+                Vector3 closest = (col is MeshCollider mc && !mc.convex)
+                    ? col.bounds.ClosestPoint(origin)
+                    : col.ClosestPoint(origin);
+                Vector3 delta = closest - transform.position;
                 delta.y = 0f;
                 float sqrDist = delta.sqrMagnitude;
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using IssizOrman.Core;
+using IssizOrman.Data;
 using IssizOrman.Player;
 
 namespace IssizOrman.Visuals
@@ -55,6 +56,12 @@ namespace IssizOrman.Visuals
 
         [Tooltip("Weapon/blade base (hilt) socket transform from 3D FBX (auto-discovered if unassigned).")]
         public Transform swordBaseSocket;
+
+        [Tooltip("Right-hand modular weapon mount socket (auto-resolved to RightHand/WeaponSocket).")]
+        public Transform weaponMountSocket;
+
+        [Tooltip("Left-hand modular off-hand / shield mount socket (auto-resolved to LeftHand/OffHandSocket).")]
+        public Transform offHandMountSocket;
 
         [Tooltip("Optional slash/skill origin socket (falls back to forward torso offset if unassigned).")]
         public Transform slashOriginTransform;
@@ -111,6 +118,22 @@ namespace IssizOrman.Visuals
             "HiltSocket",
             "WeaponSocket"
         };
+
+        private static readonly string[] DefaultOffHandSocketNames =
+        {
+            "OffHandSocket",
+            "ShieldSocket",
+            "LeftHandSocket",
+            "Hand_L_Socket"
+        };
+
+        private GameObject _spawnedWeaponInstance;
+        private GameObject _spawnedOffHandInstance;
+        private RuntimeAnimatorController _baseRuntimeController;
+        private WeaponDefinition _activeWeaponDef;
+        private OffHandDefinition _activeOffHandDef;
+        private Transform _runtimeDynamicSwordBase;
+        private Transform _runtimeDynamicSwordTip;
 
         private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
@@ -748,7 +771,8 @@ namespace IssizOrman.Visuals
         }
 
         /// <summary>
-        /// Resets runtime visual flags, hit-flash, alpha, and locomotion Animator parameters cleanly on run restart.
+        /// Resets runtime visual flags, hit-flash, alpha, and locomotion Animator parameters cleanly on run restart,
+        /// including exiting the terminal Death state on in-place resets.
         /// </summary>
         public void ResetVisualState()
         {
@@ -761,6 +785,15 @@ namespace IssizOrman.Visuals
 
             if (EnsureAnimatorReady())
             {
+                if (_hasAttackParam) optionalAnimator.ResetTrigger(AttackHash);
+                if (_hasAttackTriggerParam) optionalAnimator.ResetTrigger(AttackTriggerHash);
+                if (_hasSkillParam) optionalAnimator.ResetTrigger(SkillHash);
+                if (_hasSkillTriggerParam) optionalAnimator.ResetTrigger(SkillTriggerHash);
+                if (_hasHitParam) optionalAnimator.ResetTrigger(HitHash);
+                if (_hasHitTriggerParam) optionalAnimator.ResetTrigger(HitTriggerHash);
+                if (_hasDieParam) optionalAnimator.ResetTrigger(DieHash);
+                if (_hasDeathTriggerParam) optionalAnimator.ResetTrigger(DeathTriggerHash);
+
                 if (_hasSpeedParam)
                     optionalAnimator.SetFloat(SpeedHash, 0f);
                 if (_hasIsMovingParam)
@@ -769,9 +802,250 @@ namespace IssizOrman.Visuals
                     optionalAnimator.SetBool(IsDashingHash, false);
                 if (_hasIsTelegraphingParam)
                     optionalAnimator.SetBool(IsTelegraphingHash, false);
+
+                if (optionalAnimator.isInitialized && optionalAnimator.layerCount > 0)
+                {
+                    optionalAnimator.Play("Locomotion", 0, 0f);
+                    optionalAnimator.Update(0f);
+                }
             }
 
             ApplyRendererVisualState();
+        }
+
+        /// <summary>
+        /// Immediately snaps the active 3D model's yaw to face the given world direction
+        /// (prevents sharp-turn sword/slash-arc visual desync at attack initiation).
+        /// </summary>
+        public void SnapFacingImmediate(Vector3 worldDirection)
+        {
+            worldDirection.y = 0f;
+            if (worldDirection.sqrMagnitude < 0.0001f)
+                return;
+
+            Vector3 dir = worldDirection.normalized;
+            _targetFacing = dir;
+            _hasFacingTarget = true;
+
+            if (!_isDead && !IsUsingCustomSprite())
+            {
+                Transform root3D = GetActive3DRoot();
+                if (root3D != null)
+                {
+                    root3D.rotation = Quaternion.LookRotation(dir, Vector3.up);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Modularly equips a WeaponDefinition onto RightHand/WeaponSocket and hot-swaps
+        /// its full-body AnimatorOverrideController cleanly (supports Unarmed -> 1H Sword -> future weapons).
+        /// </summary>
+        public void EquipWeaponVisual(WeaponDefinition weapon)
+        {
+            _activeWeaponDef = weapon;
+            ResolveAnimatorReference();
+            EnsureModularHandSockets();
+
+            // Destroy previously spawned modular weapon instance
+            if (_spawnedWeaponInstance != null)
+            {
+                if (Application.isPlaying)
+                    Destroy(_spawnedWeaponInstance);
+                else
+                    DestroyImmediate(_spawnedWeaponInstance);
+                _spawnedWeaponInstance = null;
+            }
+
+            // Hide any legacy pre-baked child weapons inside WeaponSocket (e.g., Alp_GreatSword)
+            if (weaponMountSocket != null)
+            {
+                for (int i = 0; i < weaponMountSocket.childCount; i++)
+                {
+                    Transform child = weaponMountSocket.GetChild(i);
+                    if (child == null)
+                        continue;
+                    if (child.name.IndexOf("Sword", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        child.name.IndexOf("Weapon", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                        child.name.IndexOf("Blade", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        child.gameObject.SetActive(false);
+                    }
+                }
+            }
+
+            if (weapon != null && weapon.isArmed && weapon.weaponModelPrefab != null && weaponMountSocket != null)
+            {
+                _spawnedWeaponInstance = Instantiate(weapon.weaponModelPrefab, weaponMountSocket);
+                _spawnedWeaponInstance.name = $"Equipped_{weapon.weaponId}";
+                _spawnedWeaponInstance.transform.localPosition = weapon.handLocalPosition;
+                _spawnedWeaponInstance.transform.localRotation = Quaternion.Euler(weapon.handLocalEuler);
+                _spawnedWeaponInstance.transform.localScale = weapon.handLocalScale == Vector3.zero ? Vector3.one : weapon.handLocalScale;
+
+                // Ensure no physics colliders ever ride on an equipped weapon visual
+                Collider[] cols = _spawnedWeaponInstance.GetComponentsInChildren<Collider>(true);
+                for (int i = 0; i < cols.Length; i++)
+                {
+                    if (cols[i] != null)
+                        cols[i].enabled = false;
+                }
+
+                // Create/refresh SwordBase and SwordTip sockets directly on the equipped weapon
+                _runtimeDynamicSwordBase = EnsureSocketChild(_spawnedWeaponInstance.transform, "SwordBase", weapon.swordBaseLocalOffset);
+                _runtimeDynamicSwordTip = EnsureSocketChild(_spawnedWeaponInstance.transform, "SwordTip", weapon.swordTipLocalOffset);
+                swordBaseSocket = _runtimeDynamicSwordBase;
+                swordTipSocket = _runtimeDynamicSwordTip;
+            }
+            else if (weapon == null || !weapon.isArmed)
+            {
+                // Unarmed: align sockets back to right hand bone (no blade visual)
+                if (weaponMountSocket != null)
+                {
+                    swordBaseSocket = weaponMountSocket;
+                    swordTipSocket = weaponMountSocket;
+                }
+            }
+
+            // If weapon disallows shield, clear off-hand visual
+            if (weapon != null && !weapon.allowOffHandShield && _activeOffHandDef != null && _activeOffHandDef.category == OffHandCategory.Shield)
+            {
+                EquipOffHandVisual(null);
+            }
+
+            ApplyActiveAnimatorOverride();
+            RefreshRenderers();
+            ApplyRendererVisualState();
+        }
+
+        /// <summary>
+        /// Modularly equips an OffHandDefinition (e.g., Kalkan Shield or Torch) onto LeftHand/OffHandSocket.
+        /// </summary>
+        public void EquipOffHandVisual(OffHandDefinition offHand)
+        {
+            _activeOffHandDef = offHand;
+            ResolveAnimatorReference();
+            EnsureModularHandSockets();
+
+            if (_spawnedOffHandInstance != null)
+            {
+                if (Application.isPlaying)
+                    Destroy(_spawnedOffHandInstance);
+                else
+                    DestroyImmediate(_spawnedOffHandInstance);
+                _spawnedOffHandInstance = null;
+            }
+
+            if (offHand != null && offHand.offHandModelPrefab != null && offHandMountSocket != null)
+            {
+                _spawnedOffHandInstance = Instantiate(offHand.offHandModelPrefab, offHandMountSocket);
+                _spawnedOffHandInstance.name = $"EquippedOffHand_{offHand.offHandId}";
+                _spawnedOffHandInstance.transform.localPosition = offHand.handLocalPosition;
+                _spawnedOffHandInstance.transform.localRotation = Quaternion.Euler(offHand.handLocalEuler);
+                _spawnedOffHandInstance.transform.localScale = offHand.handLocalScale == Vector3.zero ? Vector3.one : offHand.handLocalScale;
+
+                Collider[] cols = _spawnedOffHandInstance.GetComponentsInChildren<Collider>(true);
+                for (int i = 0; i < cols.Length; i++)
+                {
+                    if (cols[i] != null)
+                        cols[i].enabled = false;
+                }
+            }
+
+            ApplyActiveAnimatorOverride();
+            RefreshRenderers();
+            ApplyRendererVisualState();
+        }
+
+        private void ApplyActiveAnimatorOverride()
+        {
+            if (optionalAnimator == null)
+                return;
+
+            if (_baseRuntimeController == null && optionalAnimator.runtimeAnimatorController != null)
+            {
+                _baseRuntimeController = optionalAnimator.runtimeAnimatorController is AnimatorOverrideController aoc && aoc.runtimeAnimatorController != null
+                    ? aoc.runtimeAnimatorController
+                    : optionalAnimator.runtimeAnimatorController;
+            }
+
+            RuntimeAnimatorController targetController = null;
+            if (_activeOffHandDef != null && _activeOffHandDef.optionalAnimatorOverride != null)
+                targetController = _activeOffHandDef.optionalAnimatorOverride;
+            else if (_activeWeaponDef != null && _activeWeaponDef.animatorOverrideController != null)
+                targetController = _activeWeaponDef.animatorOverrideController;
+            else
+                targetController = _baseRuntimeController;
+
+            if (targetController != null && optionalAnimator.runtimeAnimatorController != targetController)
+            {
+                float prevSpeed = _hasSpeedParam ? optionalAnimator.GetFloat(SpeedHash) : 0f;
+                bool prevMoving = _hasIsMovingParam && optionalAnimator.GetBool(IsMovingHash);
+                bool prevDashing = _hasIsDashingParam && optionalAnimator.GetBool(IsDashingHash);
+
+                optionalAnimator.runtimeAnimatorController = targetController;
+                _animatorChecked = false;
+                CacheAnimatorParams();
+                EnsureHeroAnimationEventRelay();
+
+                if (optionalAnimator.isInitialized)
+                {
+                    if (_hasSpeedParam) optionalAnimator.SetFloat(SpeedHash, prevSpeed);
+                    if (_hasIsMovingParam) optionalAnimator.SetBool(IsMovingHash, prevMoving);
+                    if (_hasIsDashingParam) optionalAnimator.SetBool(IsDashingHash, prevDashing);
+                    optionalAnimator.Update(0f);
+                }
+            }
+        }
+
+        private static Transform EnsureSocketChild(Transform parent, string childName, Vector3 localOffset)
+        {
+            Transform existing = parent.Find(childName);
+            if (existing == null)
+            {
+                GameObject obj = new GameObject(childName);
+                existing = obj.transform;
+                existing.SetParent(parent, false);
+            }
+            existing.localPosition = localOffset;
+            existing.localRotation = Quaternion.identity;
+            existing.localScale = Vector3.one;
+            return existing;
+        }
+
+        private void EnsureModularHandSockets()
+        {
+            Transform searchRoot = GetActive3DRoot() ?? transform;
+
+            if (weaponMountSocket == null)
+            {
+                weaponMountSocket = FindChildByAnyName(searchRoot, new[] { "WeaponSocket", "RightHandSocket", "Hand_R_Socket" });
+            }
+
+            if (offHandMountSocket == null)
+            {
+                offHandMountSocket = FindChildByAnyName(searchRoot, DefaultOffHandSocketNames);
+            }
+
+            if (Application.isPlaying && optionalAnimator != null && optionalAnimator.isHuman)
+            {
+                if (weaponMountSocket == null)
+                {
+                    Transform rightHand = optionalAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+                    if (rightHand != null)
+                    {
+                        weaponMountSocket = EnsureSocketChild(rightHand, "WeaponSocket", Vector3.zero);
+                    }
+                }
+
+                if (offHandMountSocket == null)
+                {
+                    Transform leftHand = optionalAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
+                    if (leftHand != null)
+                    {
+                        offHandMountSocket = EnsureSocketChild(leftHand, "OffHandSocket", Vector3.zero);
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -955,7 +1229,7 @@ namespace IssizOrman.Visuals
                     placeholder3DRoot.SetActive(true);
             }
 
-            if (Application.isPlaying)
+            if (Application.isPlaying && allowRuntimeInstantiate)
             {
                 ResolveAnimatorReference();
                 EnsureHeroAnimationEventRelay();
@@ -1188,6 +1462,7 @@ namespace IssizOrman.Visuals
 
         private void ResolveWeaponSockets()
         {
+            EnsureModularHandSockets();
             Transform searchRoot = GetActive3DRoot() ?? transform;
 
             if (swordTipSocket == null || !swordTipSocket.gameObject.activeInHierarchy)
@@ -1444,12 +1719,21 @@ namespace IssizOrman.Visuals
                 {
                     // Gentle Bloom-safe moonlit shimmer during dash instead of jarring solid color block.
                     r.GetPropertyBlock(_mpb);
-                    float shimmer = Mathf.Clamp01(1f - _currentAlpha) * 0.25f;
-                    _mpb.SetColor(EmissionColorId, new Color(
+                    float shimmer = Mathf.Clamp01(1f - _currentAlpha) * 0.28f;
+                    Color dashTint = new Color(
                         Mathf.Min(shimmer * 0.9f, MaxSafeBloomRgb),
-                        Mathf.Min(shimmer * 0.95f, MaxSafeBloomRgb),
-                        Mathf.Min(shimmer * 1.1f, MaxSafeBloomRgb),
-                        1f));
+                        Mathf.Min(shimmer * 0.98f, MaxSafeBloomRgb),
+                        Mathf.Min(shimmer * 1.15f, MaxSafeBloomRgb),
+                        1f);
+                    _mpb.SetColor(EmissionColorId, dashTint);
+
+                    Material mat = r.sharedMaterial;
+                    if (mat != null && !mat.IsKeywordEnabled("_EMISSION") && mat.HasProperty(BaseColorId))
+                    {
+                        Color orig = mat.GetColor(BaseColorId);
+                        Color blended = Color.Lerp(orig, new Color(0.45f, 0.56f, 0.62f, orig.a), Mathf.Clamp01(1f - _currentAlpha) * 0.45f);
+                        _mpb.SetColor(BaseColorId, blended);
+                    }
                     r.SetPropertyBlock(_mpb);
                 }
                 else

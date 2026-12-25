@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a144fd238d9b44347b69972acbf8cfa1, type: 3}
+  m_Name: Story_YAZIT_02
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.LoreSignDataSO
+  signId: YAZIT_02
+  signType: 0
+  isMemoryAwakening: 0
+  title: "II. Sessiz Patika Yaz\u0131t\u0131"
+  bodyText: "S\xFCr\xFCler ba\u015Fs\u0131z gezmez. \u0130ndeki uluyu\u015F susturulmadan
+    yol a\xE7\u0131lmaz."
+  titleEn: II. Inscription of the Silent Path
+  bodyTextEn: The packs do not roam masterless. Until the howl in the den is silenced,
+    the path yields to none.
+  gokturkOverride: 
+  runeColor: {r: 0.62, g: 0.46, b: 0.22, a: 1}

@@ -8,6 +8,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Project/Scenes/ForestPath_Main.unity
     guid: 31a789a1f4310064eb5ffce3f2ec4e18
+  - enabled: 1
+    path: Assets/_Project/Scenes/BeautyCorner_IssizOrman.unity
+    guid: 1f932750a4810c54abf8bf250a57bcc5
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

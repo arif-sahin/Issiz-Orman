@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bd13cb2281f20df468a419b9abcc81f0, type: 3}
+  m_Name: Weapon_1HSword_Relic
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.WeaponDefinition
+  weaponId: weapon_1h_sword_relic
+  displayNameTr: "Kadim Tek Elli K\u0131l\u0131\xE7"
+  displayNameEn: Ancient One-Handed Sword
+  category: 1
+  isArmed: 1
+  allowOffHandShield: 1
+  weaponModelPrefab: {fileID: 919132149155446097, guid: 74b39dc07e6b7334e8a92015b22242fa, type: 3}
+  handLocalPosition: {x: 0.015, y: 0.065, z: 0.01}
+  handLocalEuler: {x: -86, y: -32, z: 180}
+  handLocalScale: {x: 1, y: 1, z: 1}
+  swordBaseLocalOffset: {x: 0, y: 0.12, z: 0}
+  swordTipLocalOffset: {x: 0, y: 1.04, z: 0.04}
+  animatorOverrideController: {fileID: 22100000, guid: cd1a3e2127ddc5a438428320f3f07fb7, type: 2}
+  attackSpeedScale: 1
+  baseDamage: 24
+  baseRange: 2.65
+  closeGraceRadius: 0.88
+  comboResetWindow: 0.62
+  comboSteps:
+  - baseDamage: 24
+    rangeBonus: 0
+    arcDegrees: 120
+    sweepSign: 1
+    lungeDistance: 0.24
+    lungeDuration: 0.085
+    hitStopDuration: 0.04
+    knockbackScale: 1
+    deferredKnockbackDistance: 0.24
+    fallbackSwingStart: 0.09
+    fallbackHitImpact: 0.17
+    fallbackSwingEnd: 0.27
+    fallbackComboCancel: 0.31
+    maxSafetyDuration: 0.6
+  - baseDamage: 29
+    rangeBonus: 0.12
+    arcDegrees: 135
+    sweepSign: -1
+    lungeDistance: 0.28
+    lungeDuration: 0.09
+    hitStopDuration: 0.048
+    knockbackScale: 1.18
+    deferredKnockbackDistance: 0.32
+    fallbackSwingStart: 0.1
+    fallbackHitImpact: 0.19
+    fallbackSwingEnd: 0.29
+    fallbackComboCancel: 0.33
+    maxSafetyDuration: 0.64
+  - baseDamage: 44
+    rangeBonus: 0.28
+    arcDegrees: 155
+    sweepSign: 1
+    lungeDistance: 0.42
+    lungeDuration: 0.1
+    hitStopDuration: 0.068
+    knockbackScale: 1.8
+    deferredKnockbackDistance: 0.58
+    fallbackSwingStart: 0.12
+    fallbackHitImpact: 0.22
+    fallbackSwingEnd: 0.34
+    fallbackComboCancel: 0.39
+    maxSafetyDuration: 0.72
+  hasSlashVfx: 1
+  slashArcColor: {r: 0.46, g: 0.6, b: 0.64, a: 0.42}
+  finisherSlashColor: {r: 0.64, g: 0.44, b: 0.22, a: 0.44}
+  swingClips:
+  - {fileID: 8300000, guid: 776855e7e9fae974f95d53089ad61a86, type: 3}
+  - {fileID: 8300000, guid: ad565ed977b8bc24dbc3e7b0f65f02c9, type: 3}
+  - {fileID: 8300000, guid: 6776469d8daf5d249b008cba7490a2d8, type: 3}
+  hitClips:
+  - {fileID: 8300000, guid: 0a0019f83148cb34296c55c3b15fc5df, type: 3}
+  - {fileID: 8300000, guid: 8e6d71703cfae614f9decd695b058d9a, type: 3}
+  - {fileID: 8300000, guid: 4166ae39f719fdb4789281d331eec44f, type: 3}
+  equipClip: {fileID: 8300000, guid: 93a41abde14aa504ea83bf9495c74bd6, type: 3}

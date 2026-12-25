@@ -148,6 +148,9 @@ namespace IssizOrman.UI
         private Sprite _spIconDash;
         private Sprite _spIconRelic;
         private Sprite _spSolidFill;
+        private RuneDecodeOverlay _runeDecodeOverlay;
+
+        public RuneDecodeOverlay RuneOverlay => _runeDecodeOverlay;
 
         // Runtime-built HUD Active Skill Slot (Kut Darbesi)
         private GameObject _skillHudRoot;
@@ -211,6 +214,7 @@ namespace IssizOrman.UI
             ApplyCompactHudLayout();
             ResolveReferences();
             ResolveOrhunThemeAssets();
+            EnsureRuneDecodeOverlay();
             BuildActiveSkillHudSlot();
             BuildKutShrineModal();
             BindButtons();
@@ -355,6 +359,23 @@ namespace IssizOrman.UI
             }
         }
 
+        private void EnsureRuneDecodeOverlay()
+        {
+            _runeDecodeOverlay = GetComponent<RuneDecodeOverlay>();
+            if (_runeDecodeOverlay == null)
+            {
+                _runeDecodeOverlay = gameObject.AddComponent<RuneDecodeOverlay>();
+            }
+
+            Sprite loreTablet = FindSpriteInHierarchy(loreModalPanel != null ? loreModalPanel : gameObject, "ui_frame_lore_tablet");
+            _runeDecodeOverlay.ProvideThemeSprites(
+                _spStonePanel,
+                PickValid(loreTablet, _spStonePanel),
+                _spBtnIron,
+                _spDivider,
+                _spIconRunestone);
+        }
+
         private void SubscribeEvents()
         {
             if (gameManager != null && !_subscribedGameManager)
@@ -362,6 +383,7 @@ namespace IssizOrman.UI
                 gameManager.OnGameStateChanged += HandleGameStateChanged;
                 gameManager.OnRunStarted += HandleRunStarted;
                 gameManager.OnLoreOpened += HandleLoreOpened;
+                gameManager.OnMemoryAwakeningTriggered += HandleMemoryAwakeningTriggered;
                 gameManager.OnLoreProgressChanged += HandleLoreProgressChanged;
                 gameManager.OnObjectiveChanged += HandleObjectiveChanged;
                 gameManager.OnToastMessage += HandleToastMessage;
@@ -434,6 +456,7 @@ namespace IssizOrman.UI
                 gameManager.OnGameStateChanged -= HandleGameStateChanged;
                 gameManager.OnRunStarted -= HandleRunStarted;
                 gameManager.OnLoreOpened -= HandleLoreOpened;
+                gameManager.OnMemoryAwakeningTriggered -= HandleMemoryAwakeningTriggered;
                 gameManager.OnLoreProgressChanged -= HandleLoreProgressChanged;
                 gameManager.OnObjectiveChanged -= HandleObjectiveChanged;
                 gameManager.OnToastMessage -= HandleToastMessage;
@@ -1501,7 +1524,12 @@ namespace IssizOrman.UI
                 || newState == GameState.Paused;
             SetActiveSafe(hudPanel, showHud);
 
-            SetActiveSafe(loreModalPanel, newState == GameState.LoreReading);
+            bool useRuneDecodeModal = _runeDecodeOverlay != null;
+            SetActiveSafe(loreModalPanel, !useRuneDecodeModal && newState == GameState.LoreReading);
+            if (useRuneDecodeModal && newState != GameState.LoreReading)
+            {
+                _runeDecodeOverlay.CloseInscription();
+            }
             SetActiveSafe(inventoryPanel, newState == GameState.InventoryOpen);
             SetActiveSafe(pausePanel, newState == GameState.Paused);
             SetActiveSafe(endScreenPanel, newState == GameState.Victory || newState == GameState.Defeat);
@@ -1716,17 +1744,24 @@ namespace IssizOrman.UI
 
         private void HandleLoreOpened(LoreSignDataSO data)
         {
+            if (_runeDecodeOverlay != null && data != null)
+            {
+                SetActiveSafe(loreModalPanel, false);
+                _runeDecodeOverlay.OpenInscription(data);
+                return;
+            }
+
             if (loreTitleText != null)
             {
                 loreTitleText.text = data != null && !string.IsNullOrWhiteSpace(data.title)
-                    ? data.title
+                    ? data.GetLocalizedTitle()
                     : "Kadim Yazıt";
             }
 
             if (loreBodyText != null)
             {
                 loreBodyText.text = data != null && !string.IsNullOrWhiteSpace(data.bodyText)
-                    ? data.bodyText
+                    ? data.GetLocalizedBody()
                     : "Taşın üzerindeki eski harfler zamanla silinmiş...";
             }
 
@@ -1738,16 +1773,21 @@ namespace IssizOrman.UI
             }
         }
 
+        private void HandleMemoryAwakeningTriggered(LoreSignDataSO data, string combatHintTr, string combatHintEn)
+        {
+            if (_runeDecodeOverlay != null && data != null)
+            {
+                _runeDecodeOverlay.ShowMemoryAwakening(data, combatHintTr, combatHintEn);
+            }
+        }
+
         private void HandleLoreProgressChanged(int readCount, int totalCount)
         {
             if (loreProgressText != null)
             {
                 int safeTotal = Mathf.Max(1, totalCount);
                 loreProgressText.text = $"{readCount} / {safeTotal}";
-                if (readCount >= safeTotal)
-                {
-                    loreProgressText.color = ActiveRelicTextColor;
-                }
+                loreProgressText.color = readCount >= safeTotal ? ActiveRelicTextColor : BoneTextColor;
             }
         }
 

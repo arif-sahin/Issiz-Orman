@@ -5,6 +5,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using IssizOrman.Data;
 
 namespace IssizOrman.Editor
 {
@@ -29,6 +30,17 @@ namespace IssizOrman.Editor
         public const string AlpControllerPath = HeroAnimDir + "/AlpSpriteController.controller";
         public const string Alp3DControllerPath = HeroAnimDir + "/Alp3DAnimatorController.controller";
         public const string AlpHumanoidControllerPath = HeroAnimDir + "/Alp3DAnimatorController_Humanoid.controller";
+        public const string UalAnimationsDir = "Assets/_Project/Art/Models/Hero/UAL_Animations";
+        public const string AocUnarmedPath = HeroAnimDir + "/AOC_Alp_Unarmed.overrideController";
+        public const string AocSword1HPath = HeroAnimDir + "/AOC_Alp_1HSword.overrideController";
+        public const string WeaponsDataDir = "Assets/_Project/Data/Weapons";
+        public const string WeaponUnarmedAssetPath = WeaponsDataDir + "/Weapon_Unarmed.asset";
+        public const string Weapon1HSwordAssetPath = WeaponsDataDir + "/Weapon_1HSword_Relic.asset";
+        public const string OffHandShieldAssetPath = WeaponsDataDir + "/OffHand_KalkanShield.asset";
+        public const string Relic1HSwordFbxPath = "Assets/_Project/Art/Models/Weapons/Relic_1HSword.fbx";
+        public const string RelicRoundShieldFbxPath = "Assets/_Project/Art/Models/Weapons/Relic_RoundShield.fbx";
+        public const string InscriptionMonolithFbxPath = "Assets/_Project/Art/Models/Props/Inscription_Monolith_A.fbx";
+        public const string SwordStonePlinthFbxPath = "Assets/_Project/Art/Models/Props/SwordStone_Plinth.fbx";
 
         // Kevin Iglesias Human Basic Motions FREE (0-degree straight upright forward In-Place Humanoid locomotion)
         public const string KevinWalkForwardFbxPath = "Assets/Kevin Iglesias/Human Animations/Animations/Male/Movement/Walk/HumanM@Walk01_Forward.fbx";
@@ -934,6 +946,467 @@ namespace IssizOrman.Editor
             return null;
         }
 
+        private static readonly HumanoidAnimClipSpec[] UalAnimSpecs =
+        {
+            new HumanoidAnimClipSpec { FileName = "UAL_Idle_Loop.fbx",       ClipName = "UAL_Idle",          Loop = true,  FirstFrame = -1f, LastFrame = -1f, Events = null },
+            new HumanoidAnimClipSpec { FileName = "UAL_Walk_Loop.fbx",       ClipName = "UAL_Walk",          Loop = true,  FirstFrame = -1f, LastFrame = -1f, Events = null },
+            new HumanoidAnimClipSpec { FileName = "UAL_Jog_Fwd_Loop.fbx",    ClipName = "UAL_Run",           Loop = true,  FirstFrame = -1f, LastFrame = -1f, Events = null },
+            new HumanoidAnimClipSpec { FileName = "UAL_Sword1H_Idle.fbx",    ClipName = "UAL_Sword1H_Idle",  Loop = true,  FirstFrame = -1f, LastFrame = -1f, Events = null },
+            new HumanoidAnimClipSpec { FileName = "UAL_Sword1H_Walk.fbx",    ClipName = "UAL_Sword1H_Walk",  Loop = true,  FirstFrame = -1f, LastFrame = -1f, Events = null },
+            new HumanoidAnimClipSpec { FileName = "UAL_Sword1H_Run.fbx",     ClipName = "UAL_Sword1H_Run",   Loop = true,  FirstFrame = -1f, LastFrame = -1f, Events = null },
+            new HumanoidAnimClipSpec
+            {
+                FileName = "UAL_Sword1H_Attack1.fbx",
+                ClipName = "UAL_Sword1H_Attack1",
+                Loop = false,
+                FirstFrame = -1f,
+                LastFrame = -1f,
+                Events = new[]
+                {
+                    new AnimEventSpec { NormalizedTime = 0.24f, FunctionName = "AnimEvent_SwingStart" },
+                    new AnimEventSpec { NormalizedTime = 0.42f, FunctionName = "AnimEvent_HitImpact" },
+                    new AnimEventSpec { NormalizedTime = 0.62f, FunctionName = "AnimEvent_SwingEnd" },
+                    new AnimEventSpec { NormalizedTime = 0.70f, FunctionName = "AnimEvent_ComboCancelOpen" }
+                }
+            },
+            new HumanoidAnimClipSpec
+            {
+                FileName = "UAL_Sword1H_Attack2.fbx",
+                ClipName = "UAL_Sword1H_Attack2",
+                Loop = false,
+                FirstFrame = -1f,
+                LastFrame = -1f,
+                Events = new[]
+                {
+                    new AnimEventSpec { NormalizedTime = 0.24f, FunctionName = "AnimEvent_SwingStart" },
+                    new AnimEventSpec { NormalizedTime = 0.44f, FunctionName = "AnimEvent_HitImpact" },
+                    new AnimEventSpec { NormalizedTime = 0.64f, FunctionName = "AnimEvent_SwingEnd" },
+                    new AnimEventSpec { NormalizedTime = 0.72f, FunctionName = "AnimEvent_ComboCancelOpen" }
+                }
+            },
+            new HumanoidAnimClipSpec
+            {
+                FileName = "UAL_Sword1H_Attack3.fbx",
+                ClipName = "UAL_Sword1H_Attack3",
+                Loop = false,
+                FirstFrame = -1f,
+                LastFrame = -1f,
+                Events = new[]
+                {
+                    new AnimEventSpec { NormalizedTime = 0.28f, FunctionName = "AnimEvent_SwingStart" },
+                    new AnimEventSpec { NormalizedTime = 0.48f, FunctionName = "AnimEvent_HitImpact" },
+                    new AnimEventSpec { NormalizedTime = 0.68f, FunctionName = "AnimEvent_SwingEnd" },
+                    new AnimEventSpec { NormalizedTime = 0.76f, FunctionName = "AnimEvent_ComboCancelOpen" }
+                }
+            },
+            new HumanoidAnimClipSpec
+            {
+                FileName = "UAL_Punch_Jab.fbx",
+                ClipName = "UAL_Punch_Jab",
+                Loop = false,
+                FirstFrame = -1f,
+                LastFrame = -1f,
+                Events = new[]
+                {
+                    new AnimEventSpec { NormalizedTime = 0.22f, FunctionName = "AnimEvent_SwingStart" },
+                    new AnimEventSpec { NormalizedTime = 0.42f, FunctionName = "AnimEvent_HitImpact" },
+                    new AnimEventSpec { NormalizedTime = 0.65f, FunctionName = "AnimEvent_SwingEnd" },
+                    new AnimEventSpec { NormalizedTime = 0.74f, FunctionName = "AnimEvent_ComboCancelOpen" }
+                }
+            },
+            new HumanoidAnimClipSpec
+            {
+                FileName = "UAL_Punch_Cross.fbx",
+                ClipName = "UAL_Punch_Cross",
+                Loop = false,
+                FirstFrame = -1f,
+                LastFrame = -1f,
+                Events = new[]
+                {
+                    new AnimEventSpec { NormalizedTime = 0.25f, FunctionName = "AnimEvent_SwingStart" },
+                    new AnimEventSpec { NormalizedTime = 0.46f, FunctionName = "AnimEvent_HitImpact" },
+                    new AnimEventSpec { NormalizedTime = 0.68f, FunctionName = "AnimEvent_SwingEnd" },
+                    new AnimEventSpec { NormalizedTime = 0.76f, FunctionName = "AnimEvent_ComboCancelOpen" }
+                }
+            },
+            new HumanoidAnimClipSpec
+            {
+                FileName = "UAL_Spell_Shoot.fbx",
+                ClipName = "UAL_Spell_Shoot",
+                Loop = false,
+                FirstFrame = -1f,
+                LastFrame = -1f,
+                Events = new[]
+                {
+                    new AnimEventSpec { NormalizedTime = 0.24f, FunctionName = "AnimEvent_SwingStart" },
+                    new AnimEventSpec { NormalizedTime = 0.50f, FunctionName = "AnimEvent_HitImpact" },
+                    new AnimEventSpec { NormalizedTime = 0.74f, FunctionName = "AnimEvent_SwingEnd" },
+                    new AnimEventSpec { NormalizedTime = 0.82f, FunctionName = "AnimEvent_ComboCancelOpen" }
+                }
+            },
+            new HumanoidAnimClipSpec { FileName = "UAL_Roll.fbx",            ClipName = "UAL_DashRoll",      Loop = false, FirstFrame = -1f, LastFrame = -1f, Events = null },
+            new HumanoidAnimClipSpec { FileName = "UAL_Hit_Chest.fbx",       ClipName = "UAL_Hit",           Loop = false, FirstFrame = -1f, LastFrame = -1f, Events = null },
+            new HumanoidAnimClipSpec { FileName = "UAL_Death01.fbx",         ClipName = "UAL_Death",         Loop = false, FirstFrame = -1f, LastFrame = -1f, Events = null },
+            new HumanoidAnimClipSpec { FileName = "UAL_Interact.fbx",        ClipName = "UAL_Interact",      Loop = false, FirstFrame = -1f, LastFrame = -1f, Events = null }
+        };
+
+        /// <summary>
+        /// Non-destructive Phase 1 builder: imports CC0 Quaternius UAL animations, rebuilds the full-body
+        /// Layer-0-only Alp3DAnimatorController_Humanoid, generates AOC_Alp_Unarmed & AOC_Alp_1HSword,
+        /// configures modular weapon/prop FBXs, and creates/updates WeaponDefinition & OffHandDefinition assets.
+        /// Never touches ForestPath_Main.unity.
+        /// </summary>
+        [MenuItem("Issiz Orman/2. Build Modular Weapons & Full-Body UAL Animator")]
+        public static void BuildModularWeaponsAndFullBodyAnimator()
+        {
+            EnsureFolder(HeroAnimDir);
+            EnsureFolder(WeaponsDataDir);
+            ConfigureStaticPropFbxImporter(Relic1HSwordFbxPath, addCollider: false);
+            ConfigureStaticPropFbxImporter(RelicRoundShieldFbxPath, addCollider: false);
+            ConfigureStaticPropFbxImporter(InscriptionMonolithFbxPath, addCollider: false);
+            ConfigureStaticPropFbxImporter(SwordStonePlinthFbxPath, addCollider: false);
+            BuildCustomHeroHumanoidAnimations();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[CharacterAnimationAssetBuilder] Modular Weapons & Full-Body UAL Animator build complete.");
+        }
+
+        private static void ConfigureStaticPropFbxImporter(string fbxPath, bool addCollider)
+        {
+            if (!File.Exists(fbxPath))
+                return;
+
+            if (AssetImporter.GetAtPath(fbxPath) == null)
+                AssetDatabase.ImportAsset(fbxPath, ImportAssetOptions.ForceUpdate);
+
+            var importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+            if (importer == null)
+                return;
+
+            importer.animationType = ModelImporterAnimationType.None;
+            importer.importAnimation = false;
+            importer.importBlendShapes = false;
+            importer.importVisibility = false;
+            importer.addCollider = addCollider;
+            importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
+            importer.globalScale = 1f;
+            importer.useFileScale = true;
+            EditorUtility.SetDirty(importer);
+            importer.SaveAndReimport();
+        }
+
+        private static AnimationClip ConfigureUalAnimationFbx(HumanoidAnimClipSpec spec)
+        {
+            string fbxPath = $"{UalAnimationsDir}/{spec.FileName}";
+            if (!File.Exists(fbxPath))
+                return null;
+
+            if (AssetImporter.GetAtPath(fbxPath) == null)
+                AssetDatabase.ImportAsset(fbxPath, ImportAssetOptions.ForceUpdate);
+
+            var importer = AssetImporter.GetAtPath(fbxPath) as ModelImporter;
+            if (importer == null)
+                return null;
+
+            // Guardrail #10: Always CreateFromThisModel (never CopyFromOther across distinct bone rigs)
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.sourceAvatar = null;
+            importer.optimizeGameObjects = false;
+            importer.importAnimation = true;
+            importer.importBlendShapes = false;
+            importer.importVisibility = false;
+            importer.addCollider = false;
+            importer.materialImportMode = ModelImporterMaterialImportMode.None;
+
+            EditorUtility.SetDirty(importer);
+            importer.SaveAndReimport();
+
+            // Quaternius UAL rigs have 'root' above 'DEF-hips'. Ensure Hips maps to 'DEF-hips' (Guardrail #10).
+            HumanDescription desc = importer.humanDescription;
+            bool hasDefHips = false;
+            if (desc.skeleton != null)
+            {
+                for (int i = 0; i < desc.skeleton.Length; i++)
+                {
+                    if (string.Equals(desc.skeleton[i].name, "DEF-hips", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasDefHips = true;
+                        break;
+                    }
+                }
+            }
+
+            if (hasDefHips && desc.human != null)
+            {
+                bool remapped = false;
+                for (int i = 0; i < desc.human.Length; i++)
+                {
+                    if (string.Equals(desc.human[i].humanName, "Hips", StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(desc.human[i].boneName, "root", StringComparison.OrdinalIgnoreCase))
+                    {
+                        desc.human[i].boneName = "DEF-hips";
+                        remapped = true;
+                        break;
+                    }
+                }
+
+                if (remapped)
+                {
+                    importer.humanDescription = desc;
+                    EditorUtility.SetDirty(importer);
+                    importer.SaveAndReimport();
+                }
+            }
+
+            ModelImporterClipAnimation[] defaults = importer.defaultClipAnimations;
+            if (defaults != null && defaults.Length > 0)
+            {
+                ModelImporterClipAnimation c = defaults[0];
+                c.name = spec.ClipName;
+                c.loopTime = spec.Loop;
+                c.loopPose = spec.Loop;
+                c.lockRootRotation = true;
+                c.keepOriginalOrientation = true;
+                c.rotationOffset = spec.RotationOffset;
+                c.lockRootHeightY = true;
+                c.keepOriginalPositionY = false;
+                c.heightFromFeet = true;
+                c.lockRootPositionXZ = true;
+                c.keepOriginalPositionXZ = true;
+
+                if (spec.Events != null && spec.Events.Length > 0)
+                {
+                    var events = new AnimationEvent[spec.Events.Length];
+                    for (int e = 0; e < spec.Events.Length; e++)
+                    {
+                        events[e] = new AnimationEvent
+                        {
+                            time = Mathf.Clamp01(spec.Events[e].NormalizedTime),
+                            functionName = spec.Events[e].FunctionName
+                        };
+                    }
+                    c.events = events;
+                }
+                else
+                {
+                    c.events = Array.Empty<AnimationEvent>();
+                }
+
+                importer.clipAnimations = new[] { c };
+                EditorUtility.SetDirty(importer);
+                importer.SaveAndReimport();
+            }
+
+            UnityEngine.Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(fbxPath);
+            for (int i = 0; i < subAssets.Length; i++)
+            {
+                if (subAssets[i] is AnimationClip clip && !clip.name.StartsWith("__preview__", StringComparison.Ordinal))
+                    return clip;
+            }
+
+            return null;
+        }
+
+        private static AnimatorOverrideController CreateOrUpdateOverrideController(
+            string assetPath,
+            AnimatorController baseController,
+            Dictionary<AnimationClip, AnimationClip> swapMap)
+        {
+            AnimatorOverrideController aoc = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(assetPath);
+            if (aoc == null)
+            {
+                aoc = new AnimatorOverrideController(baseController);
+                AssetDatabase.CreateAsset(aoc, assetPath);
+            }
+            else
+            {
+                aoc.runtimeAnimatorController = baseController;
+            }
+
+            var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>>(aoc.overridesCount);
+            aoc.GetOverrides(overrides);
+            for (int i = 0; i < overrides.Count; i++)
+            {
+                AnimationClip orig = overrides[i].Key;
+                if (orig != null && swapMap.TryGetValue(orig, out AnimationClip replacement) && replacement != null)
+                {
+                    overrides[i] = new KeyValuePair<AnimationClip, AnimationClip>(orig, replacement);
+                }
+            }
+            aoc.ApplyOverrides(overrides);
+            EditorUtility.SetDirty(aoc);
+            return aoc;
+        }
+
+        private static void CreateOrUpdateDefaultWeaponAssets(
+            AnimatorOverrideController aocUnarmed,
+            AnimatorOverrideController aocSword1H)
+        {
+            EnsureFolder(WeaponsDataDir);
+
+            // Load real CC0 SFX clips from Resources/Audio/SFX
+            AudioClip swing1 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_sword_swing_01.ogg");
+            AudioClip swing2 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_sword_swing_02.ogg");
+            AudioClip swing3 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_sword_swing_03.ogg");
+            AudioClip hitFlesh1 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_hit_flesh_01.ogg");
+            AudioClip hitFlesh2 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_hit_flesh_02.ogg");
+            AudioClip hitMetal1 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_hit_metal_01.ogg");
+            AudioClip air1 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_dash_01.ogg");
+            AudioClip air2 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_dash_02.ogg");
+            AudioClip equipSword = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_sword_equip.ogg");
+            AudioClip equipShield = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Project/Resources/Audio/SFX/sfx_wood_hit.ogg");
+
+            // 1. Weapon_Unarmed.asset
+            WeaponDefinition unarmed = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(WeaponUnarmedAssetPath);
+            if (unarmed == null)
+            {
+                unarmed = ScriptableObject.CreateInstance<WeaponDefinition>();
+                AssetDatabase.CreateAsset(unarmed, WeaponUnarmedAssetPath);
+            }
+            unarmed.weaponId = "weapon_unarmed";
+            unarmed.displayNameTr = "Silahsız";
+            unarmed.displayNameEn = "Unarmed";
+            unarmed.category = WeaponCategory.Unarmed;
+            unarmed.isArmed = false;
+            unarmed.allowOffHandShield = false;
+            unarmed.weaponModelPrefab = null;
+            unarmed.animatorOverrideController = aocUnarmed;
+            unarmed.attackSpeedScale = 1.0f;
+            unarmed.baseDamage = 10;
+            unarmed.baseRange = 1.85f;
+            unarmed.closeGraceRadius = 0.85f;
+            unarmed.comboResetWindow = 0.55f;
+            unarmed.hasSlashVfx = false;
+            unarmed.slashArcColor = new Color(0.42f, 0.48f, 0.52f, 0.25f);
+            unarmed.finisherSlashColor = new Color(0.50f, 0.55f, 0.58f, 0.28f);
+            unarmed.swingClips = FilterValidClips(air1, air2);
+            unarmed.hitClips = FilterValidClips(hitFlesh1, hitFlesh2);
+            unarmed.equipClip = null;
+            unarmed.comboSteps = new[]
+            {
+                new WeaponComboStepSpec
+                {
+                    baseDamage = 10, rangeBonus = 0.0f, arcDegrees = 95f, sweepSign = 1f,
+                    lungeDistance = 0.16f, lungeDuration = 0.07f, hitStopDuration = 0.028f,
+                    knockbackScale = 0.65f, deferredKnockbackDistance = 0.14f,
+                    fallbackSwingStart = 0.08f, fallbackHitImpact = 0.16f, fallbackSwingEnd = 0.24f,
+                    fallbackComboCancel = 0.28f, maxSafetyDuration = 0.55f
+                },
+                new WeaponComboStepSpec
+                {
+                    baseDamage = 13, rangeBonus = 0.05f, arcDegrees = 100f, sweepSign = -1f,
+                    lungeDistance = 0.20f, lungeDuration = 0.08f, hitStopDuration = 0.032f,
+                    knockbackScale = 0.80f, deferredKnockbackDistance = 0.18f,
+                    fallbackSwingStart = 0.09f, fallbackHitImpact = 0.18f, fallbackSwingEnd = 0.27f,
+                    fallbackComboCancel = 0.31f, maxSafetyDuration = 0.58f
+                },
+                new WeaponComboStepSpec
+                {
+                    baseDamage = 17, rangeBonus = 0.10f, arcDegrees = 110f, sweepSign = 1f,
+                    lungeDistance = 0.25f, lungeDuration = 0.09f, hitStopDuration = 0.045f,
+                    knockbackScale = 1.05f, deferredKnockbackDistance = 0.28f,
+                    fallbackSwingStart = 0.10f, fallbackHitImpact = 0.20f, fallbackSwingEnd = 0.30f,
+                    fallbackComboCancel = 0.35f, maxSafetyDuration = 0.64f
+                }
+            };
+            EditorUtility.SetDirty(unarmed);
+
+            // 2. Weapon_1HSword_Relic.asset
+            WeaponDefinition sword1H = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(Weapon1HSwordAssetPath);
+            if (sword1H == null)
+            {
+                sword1H = ScriptableObject.CreateInstance<WeaponDefinition>();
+                AssetDatabase.CreateAsset(sword1H, Weapon1HSwordAssetPath);
+            }
+            sword1H.weaponId = "weapon_1h_sword_relic";
+            sword1H.displayNameTr = "Kadim Tek Elli Kılıç";
+            sword1H.displayNameEn = "Ancient One-Handed Sword";
+            sword1H.category = WeaponCategory.OneHandedSword;
+            sword1H.isArmed = true;
+            sword1H.allowOffHandShield = true;
+            sword1H.weaponModelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(Relic1HSwordFbxPath);
+            sword1H.handLocalPosition = new Vector3(0.015f, 0.065f, 0.01f);
+            sword1H.handLocalEuler = new Vector3(-86f, -32f, 180f);
+            sword1H.handLocalScale = Vector3.one;
+            sword1H.swordBaseLocalOffset = new Vector3(0f, 0.12f, 0f);
+            sword1H.swordTipLocalOffset = new Vector3(0f, 1.04f, 0.04f);
+            sword1H.animatorOverrideController = aocSword1H;
+            sword1H.attackSpeedScale = 1.0f;
+            sword1H.baseDamage = 24;
+            sword1H.baseRange = 2.65f;
+            sword1H.closeGraceRadius = 0.88f;
+            sword1H.comboResetWindow = 0.62f;
+            sword1H.hasSlashVfx = true;
+            sword1H.slashArcColor = new Color(0.46f, 0.60f, 0.64f, 0.42f);
+            sword1H.finisherSlashColor = new Color(0.64f, 0.44f, 0.22f, 0.44f);
+            sword1H.swingClips = FilterValidClips(swing1, swing2, swing3);
+            sword1H.hitClips = FilterValidClips(hitFlesh1, hitFlesh2, hitMetal1);
+            sword1H.equipClip = equipSword;
+            sword1H.comboSteps = new[]
+            {
+                new WeaponComboStepSpec
+                {
+                    baseDamage = 24, rangeBonus = 0.00f, arcDegrees = 120f, sweepSign = 1f,
+                    lungeDistance = 0.24f, lungeDuration = 0.085f, hitStopDuration = 0.040f,
+                    knockbackScale = 1.00f, deferredKnockbackDistance = 0.24f,
+                    fallbackSwingStart = 0.09f, fallbackHitImpact = 0.17f, fallbackSwingEnd = 0.27f,
+                    fallbackComboCancel = 0.31f, maxSafetyDuration = 0.60f
+                },
+                new WeaponComboStepSpec
+                {
+                    baseDamage = 29, rangeBonus = 0.12f, arcDegrees = 135f, sweepSign = -1f,
+                    lungeDistance = 0.28f, lungeDuration = 0.090f, hitStopDuration = 0.048f,
+                    knockbackScale = 1.18f, deferredKnockbackDistance = 0.32f,
+                    fallbackSwingStart = 0.10f, fallbackHitImpact = 0.19f, fallbackSwingEnd = 0.29f,
+                    fallbackComboCancel = 0.33f, maxSafetyDuration = 0.64f
+                },
+                new WeaponComboStepSpec
+                {
+                    baseDamage = 44, rangeBonus = 0.28f, arcDegrees = 155f, sweepSign = 1f,
+                    lungeDistance = 0.42f, lungeDuration = 0.100f, hitStopDuration = 0.068f,
+                    knockbackScale = 1.80f, deferredKnockbackDistance = 0.58f,
+                    fallbackSwingStart = 0.12f, fallbackHitImpact = 0.22f, fallbackSwingEnd = 0.34f,
+                    fallbackComboCancel = 0.39f, maxSafetyDuration = 0.72f
+                }
+            };
+            EditorUtility.SetDirty(sword1H);
+
+            // 3. OffHand_KalkanShield.asset (Left-hand shield socket ready!)
+            OffHandDefinition shield = AssetDatabase.LoadAssetAtPath<OffHandDefinition>(OffHandShieldAssetPath);
+            if (shield == null)
+            {
+                shield = ScriptableObject.CreateInstance<OffHandDefinition>();
+                AssetDatabase.CreateAsset(shield, OffHandShieldAssetPath);
+            }
+            shield.offHandId = "offhand_kalkan_shield";
+            shield.displayNameTr = "Kadim Bozkır Kalkanı";
+            shield.displayNameEn = "Ancient Steppe Shield";
+            shield.category = OffHandCategory.Shield;
+            shield.offHandModelPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RelicRoundShieldFbxPath);
+            shield.handLocalPosition = new Vector3(-0.02f, 0.06f, 0.06f);
+            shield.handLocalEuler = new Vector3(12f, 92f, 88f);
+            shield.handLocalScale = Vector3.one;
+            shield.passiveDamageReduction = 0.15f;
+            shield.optionalAnimatorOverride = null;
+            shield.equipClip = equipShield;
+            EditorUtility.SetDirty(shield);
+        }
+
+        private static AudioClip[] FilterValidClips(params AudioClip[] clips)
+        {
+            var list = new List<AudioClip>();
+            if (clips != null)
+            {
+                for (int i = 0; i < clips.Length; i++)
+                {
+                    if (clips[i] != null)
+                        list.Add(clips[i]);
+                }
+            }
+            return list.ToArray();
+        }
+
         private static void BuildCustomHeroHumanoidAnimations()
         {
             if (!HasCustomHeroModel())
@@ -947,23 +1420,33 @@ namespace IssizOrman.Editor
             Avatar heroAvatar = ConfigureCustomHeroFbxImporter();
             ConfigureCustomHeroWeaponImporter();
 
-            var clips = new Dictionary<string, AnimationClip>(StringComparer.OrdinalIgnoreCase);
-            int humanClipCount = 0;
-            for (int i = 0; i < CustomHeroAnimSpecs.Length; i++)
+            // Import CC0 Quaternius UAL full-body clips (primary v2.0 source)
+            var ualClips = new Dictionary<string, AnimationClip>(StringComparer.OrdinalIgnoreCase);
+            int ualHumanCount = 0;
+            for (int i = 0; i < UalAnimSpecs.Length; i++)
             {
-                HumanoidAnimClipSpec spec = CustomHeroAnimSpecs[i];
-                AnimationClip clip = ConfigureCustomHeroAnimationFbx(spec);
+                AnimationClip clip = ConfigureUalAnimationFbx(UalAnimSpecs[i]);
                 if (clip != null)
                 {
-                    clips[spec.ClipName] = clip;
+                    ualClips[UalAnimSpecs[i].ClipName] = clip;
                     if (clip.isHumanMotion)
-                        humanClipCount++;
+                        ualHumanCount++;
                 }
             }
 
-            if (clips.Count == 0)
+            // Also keep legacy Mixamo clips configured as safe fallback
+            var legacyClips = new Dictionary<string, AnimationClip>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < CustomHeroAnimSpecs.Length; i++)
             {
-                Debug.LogWarning("[CharacterAnimationAssetBuilder] No CustomHero Humanoid AnimationClips found; skipping Alp3DAnimatorController_Humanoid build.");
+                AnimationClip clip = ConfigureCustomHeroAnimationFbx(CustomHeroAnimSpecs[i]);
+                if (clip != null)
+                    legacyClips[CustomHeroAnimSpecs[i].ClipName] = clip;
+            }
+
+            bool hasUal = ualClips.Count >= 6;
+            if (!hasUal && legacyClips.Count == 0)
+            {
+                Debug.LogWarning("[CharacterAnimationAssetBuilder] No Humanoid AnimationClips found; skipping Alp3DAnimatorController_Humanoid build.");
                 return;
             }
 
@@ -985,26 +1468,21 @@ namespace IssizOrman.Editor
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
 
-            AnimationClip clipIdle    = GetClip(clips, "Idle");
-            AnimationClip clipWalk    = clips.TryGetValue("Walk", out AnimationClip foundWalk) ? foundWalk : null;
-            AnimationClip clipRun     = GetClip(clips, "Run", "Walk", "Idle");
-            AnimationClip clipAttack1 = GetClip(clips, "Attack1", "Idle");
-            AnimationClip clipAttack2 = GetClip(clips, "Attack2", "Attack1");
-            AnimationClip clipAttack3 = GetClip(clips, "Attack3", "Attack2", "Attack1");
-            AnimationClip clipSkill   = GetClip(clips, "Skill", "Attack3", "Attack1");
-            AnimationClip clipDash    = GetClip(clips, "DashRoll", "Run");
-            AnimationClip clipHit     = GetClip(clips, "Hit", "Idle");
-            AnimationClip clipDeath   = GetClip(clips, "Death", "Idle");
+            // Base Layer (Layer 0 ONLY — robotic Layer 1 GreatSwordCarryLayer permanently removed per D07!)
+            // Default base slots use full-body 1H Sword clips so AnimatorOverrideControllers can cleanly swap
+            // between Unarmed, 1H Sword, and future weapon categories without any upper-body AvatarMask stiffness.
+            AnimationClip baseIdle    = GetClip(ualClips, "UAL_Sword1H_Idle", "UAL_Idle")    ?? GetClip(legacyClips, "Idle");
+            AnimationClip baseWalk    = GetClip(ualClips, "UAL_Sword1H_Walk", "UAL_Walk")    ?? LoadExternalHumanoidClip(KevinWalkForwardFbxPath) ?? GetClip(legacyClips, "Walk", "Idle");
+            AnimationClip baseRun     = GetClip(ualClips, "UAL_Sword1H_Run", "UAL_Run")      ?? LoadExternalHumanoidClip(KevinRunForwardFbxPath)  ?? GetClip(legacyClips, "Run", "Walk", "Idle");
+            AnimationClip baseAttack1 = GetClip(ualClips, "UAL_Sword1H_Attack1")             ?? GetClip(legacyClips, "Attack1", "Idle");
+            AnimationClip baseAttack2 = GetClip(ualClips, "UAL_Sword1H_Attack2", "UAL_Sword1H_Attack1") ?? GetClip(legacyClips, "Attack2", "Attack1");
+            AnimationClip baseAttack3 = GetClip(ualClips, "UAL_Sword1H_Attack3", "UAL_Sword1H_Attack1") ?? GetClip(legacyClips, "Attack3", "Attack2", "Attack1");
+            AnimationClip baseSkill   = GetClip(ualClips, "UAL_Spell_Shoot")                 ?? GetClip(legacyClips, "Skill", "Attack3", "Attack1");
+            AnimationClip baseDash    = GetClip(ualClips, "UAL_DashRoll")                    ?? GetClip(legacyClips, "DashRoll", "Run");
+            AnimationClip baseHit     = GetClip(ualClips, "UAL_Hit")                         ?? GetClip(legacyClips, "Hit", "Idle");
+            AnimationClip baseDeath   = GetClip(ualClips, "UAL_Death")                       ?? GetClip(legacyClips, "Death", "Idle");
 
-            // Prefer Kevin Iglesias 0-degree straight upright In-Place Humanoid Walk & Run for Base Layer locomotion
-            // (eliminates Mixamo great sword run +47..+52 deg torso twist), paired with Layer 1 GreatSwordCarryLayer!
-            AnimationClip kevinWalk = LoadExternalHumanoidClip(KevinWalkForwardFbxPath);
-            AnimationClip kevinRun = LoadExternalHumanoidClip(KevinRunForwardFbxPath);
-            bool usingKevinLocomotion = kevinRun != null;
-            AnimationClip locoWalkClip = kevinWalk != null ? kevinWalk : clipWalk;
-            AnimationClip locoRunClip = kevinRun != null ? kevinRun : clipRun;
-
-            // 1D Locomotion BlendTree (Idle @ 0.0 -> Walk @ 2.2 -> Run @ 4.5). Stationary swings force Speed=0f (Guardrail #6).
+            // 1D Full-Body Locomotion BlendTree (Idle @ 0.0 -> Walk @ 2.2 -> Run @ 4.5). Stationary swings force Speed=0f (Guardrail #6).
             BlendTree locoTree = new BlendTree
             {
                 name = "AlpHumanoidLocomotionBlendTree",
@@ -1014,41 +1492,41 @@ namespace IssizOrman.Editor
             };
             AssetDatabase.AddObjectToAsset(locoTree, controller);
 
-            if (clipIdle != null)     locoTree.AddChild(clipIdle, 0.0f);
-            if (locoWalkClip != null) locoTree.AddChild(locoWalkClip, 2.2f);
-            if (locoRunClip != null)  locoTree.AddChild(locoRunClip, 4.5f);
+            if (baseIdle != null) locoTree.AddChild(baseIdle, 0.0f);
+            if (baseWalk != null) locoTree.AddChild(baseWalk, 2.2f);
+            if (baseRun != null)  locoTree.AddChild(baseRun, 4.5f);
 
             AnimatorState stLoco = sm.AddState("Locomotion", new Vector3(260f, 80f, 0f));
             stLoco.motion = locoTree;
             sm.defaultState = stLoco;
 
-            // Tuned Great Sword state speeds matching Phase 6C timing contract
+            // Snappy full-body 1H combat speeds
             AnimatorState stAttack1 = sm.AddState("Attack1", new Vector3(560f, -60f, 0f));
-            stAttack1.motion = clipAttack1;
-            stAttack1.speed = 1.85f;
+            stAttack1.motion = baseAttack1;
+            stAttack1.speed = hasUal ? 1.75f : 1.85f;
 
             AnimatorState stAttack2 = sm.AddState("Attack2", new Vector3(560f, 40f, 0f));
-            stAttack2.motion = clipAttack2;
-            stAttack2.speed = 1.90f;
+            stAttack2.motion = baseAttack2;
+            stAttack2.speed = hasUal ? 1.80f : 1.90f;
 
             AnimatorState stAttack3 = sm.AddState("Attack3", new Vector3(560f, 140f, 0f));
-            stAttack3.motion = clipAttack3;
-            stAttack3.speed = 1.90f;
+            stAttack3.motion = baseAttack3;
+            stAttack3.speed = hasUal ? 1.65f : 1.90f;
 
             AnimatorState stSkill = sm.AddState("Skill", new Vector3(560f, 240f, 0f));
-            stSkill.motion = clipSkill;
-            stSkill.speed = 1.65f;
+            stSkill.motion = baseSkill;
+            stSkill.speed = hasUal ? 1.15f : 1.65f;
 
             AnimatorState stDash = sm.AddState("DashRoll", new Vector3(260f, -100f, 0f));
-            stDash.motion = clipDash;
-            stDash.speed = 2.60f;
+            stDash.motion = baseDash;
+            stDash.speed = hasUal ? 2.40f : 2.60f;
 
             AnimatorState stHit = sm.AddState("Hit", new Vector3(40f, -100f, 0f));
-            stHit.motion = clipHit;
-            stHit.speed = 1.60f;
+            stHit.motion = baseHit;
+            stHit.speed = hasUal ? 1.15f : 1.60f;
 
             AnimatorState stDeath = sm.AddState("Death", new Vector3(40f, 220f, 0f));
-            stDeath.motion = clipDeath;
+            stDeath.motion = baseDeath;
             stDeath.speed = 1.15f;
 
             // CRITICAL GUARDRAIL (#5): AnyState -> DashRoll MUST have canTransitionToSelf = false, hasExitTime = false, duration = 0!
@@ -1061,7 +1539,7 @@ namespace IssizOrman.Editor
             ConfigureSmoothTransition(tDashBack, hasExitTime: false, duration: 0.08f);
             tDashBack.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDashing");
 
-            // 3-Hit Great Sword Combo Transitions (Attack1: ComboStep < 2, Attack2: ComboStep == 2, Attack3: ComboStep > 2)
+            // 3-Hit Modular Combo Transitions (Attack1: ComboStep < 2, Attack2: ComboStep == 2, Attack3: ComboStep > 2)
             var tAnyAtk1 = sm.AddAnyStateTransition(stAttack1);
             ConfigureSmoothTransition(tAnyAtk1, hasExitTime: false, duration: 0.04f);
             tAnyAtk1.canTransitionToSelf = true;
@@ -1114,95 +1592,30 @@ namespace IssizOrman.Editor
             tAnyDeath.canTransitionToSelf = false;
             tAnyDeath.AddCondition(AnimatorConditionMode.If, 0f, "Die");
 
-            // Layer 1: Arms-only GreatSwordCarryLayer (active ONLY during Kevin Iglesias locomotion so legs/hips/spine/head
-            // stay 0-degree straight upright while both hands remain gripped on the Great Sword; ZERO AnimationEvents on Idle!)
-            if (usingKevinLocomotion && clipIdle != null)
-            {
-                var carryMask = new AvatarMask { name = "AlpGreatSwordCarryMask" };
-                for (int p = 0; p < (int)AvatarMaskBodyPart.LastBodyPart; p++)
-                {
-                    var part = (AvatarMaskBodyPart)p;
-                    bool enable =
-                        part == AvatarMaskBodyPart.LeftArm ||
-                        part == AvatarMaskBodyPart.RightArm ||
-                        part == AvatarMaskBodyPart.LeftFingers ||
-                        part == AvatarMaskBodyPart.RightFingers;
-                    carryMask.SetHumanoidBodyPartActive(part, enable);
-                }
-                AssetDatabase.AddObjectToAsset(carryMask, controller);
-
-                var carrySm = new AnimatorStateMachine
-                {
-                    name = "GreatSwordCarryLayer",
-                    hideFlags = HideFlags.HideInHierarchy
-                };
-                AssetDatabase.AddObjectToAsset(carrySm, controller);
-
-                AnimatorState stCarryEmpty = carrySm.AddState("Empty", new Vector3(240f, 80f, 0f));
-                stCarryEmpty.motion = null; // 100% pass-through to Base Layer during Idle, Attack1/2/3, Skill, DashRoll, Hit, Death
-                carrySm.defaultState = stCarryEmpty;
-
-                AnimatorState stCarryHold = carrySm.AddState("CarryGreatSword", new Vector3(540f, 80f, 0f));
-                stCarryHold.motion = clipIdle; // Zero AnimationEvents — never double-fires combat events!
-
-                var tEnterCarry = stCarryEmpty.AddTransition(stCarryHold);
-                ConfigureSmoothTransition(tEnterCarry, hasExitTime: false, duration: 0.08f);
-                tEnterCarry.AddCondition(AnimatorConditionMode.If, 0f, "IsMoving");
-                tEnterCarry.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDashing");
-                tEnterCarry.AddCondition(AnimatorConditionMode.Greater, 0.35f, "Speed");
-
-                var tExitNotMoving = stCarryHold.AddTransition(stCarryEmpty);
-                ConfigureSmoothTransition(tExitNotMoving, hasExitTime: false, duration: 0.08f);
-                tExitNotMoving.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsMoving");
-
-                var tExitLowSpeed = stCarryHold.AddTransition(stCarryEmpty);
-                ConfigureSmoothTransition(tExitLowSpeed, hasExitTime: false, duration: 0.08f);
-                tExitLowSpeed.AddCondition(AnimatorConditionMode.Less, 0.20f, "Speed");
-
-                var tExitDash = stCarryHold.AddTransition(stCarryEmpty);
-                ConfigureSmoothTransition(tExitDash, hasExitTime: false, duration: 0.04f);
-                tExitDash.AddCondition(AnimatorConditionMode.If, 0f, "IsDashing");
-
-                var tExitAttack = stCarryHold.AddTransition(stCarryEmpty);
-                ConfigureSmoothTransition(tExitAttack, hasExitTime: false, duration: 0.03f);
-                tExitAttack.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
-
-                var tExitSkill = stCarryHold.AddTransition(stCarryEmpty);
-                ConfigureSmoothTransition(tExitSkill, hasExitTime: false, duration: 0.03f);
-                tExitSkill.AddCondition(AnimatorConditionMode.If, 0f, "Skill");
-
-                var tExitDie = stCarryHold.AddTransition(stCarryEmpty);
-                ConfigureSmoothTransition(tExitDie, hasExitTime: false, duration: 0.03f);
-                tExitDie.AddCondition(AnimatorConditionMode.If, 0f, "Die");
-
-                var carryLayer = new AnimatorControllerLayer
-                {
-                    name = "GreatSwordCarryLayer",
-                    stateMachine = carrySm,
-                    avatarMask = carryMask,
-                    blendingMode = AnimatorLayerBlendingMode.Override,
-                    defaultWeight = 1.0f,
-                    syncedLayerIndex = -1,
-                    iKPass = false
-                };
-                controller.AddLayer(carryLayer);
-
-                // Explicitly persist defaultWeight = 1.0f & mask on the serialized layers array
-                AnimatorControllerLayer[] layers = controller.layers;
-                if (layers.Length > 1)
-                {
-                    layers[1].defaultWeight = 1.0f;
-                    layers[1].avatarMask = carryMask;
-                    layers[1].blendingMode = AnimatorLayerBlendingMode.Override;
-                    controller.layers = layers;
-                }
-            }
-
             EditorUtility.SetDirty(controller);
-            string locoMode = usingKevinLocomotion
-                ? $"KevinIglesias(Walk={(kevinWalk != null ? kevinWalk.name : "Fallback")}, Run={kevinRun.name}) + Layer1 ArmsMask Carry"
-                : "MixamoFallback(YawCorrected)";
-            Debug.Log($"[CharacterAnimationAssetBuilder] Built Alp3DAnimatorController_Humanoid: Avatar='{(heroAvatar != null ? heroAvatar.name : "NULL")}' (valid={(heroAvatar != null && heroAvatar.isValid)}, human={(heroAvatar != null && heroAvatar.isHuman)}), clips={clips.Count} (humanClips={humanClipCount}/{clips.Count}), locomotion={locoMode}, layers={controller.layers.Length}.");
+
+            // Build Modular Full-Body AnimatorOverrideControllers (Unarmed & 1H Sword)
+            var unarmedSwap = new Dictionary<AnimationClip, AnimationClip>();
+            if (baseIdle != null)    unarmedSwap[baseIdle]    = GetClip(ualClips, "UAL_Idle") ?? baseIdle;
+            if (baseWalk != null)    unarmedSwap[baseWalk]    = GetClip(ualClips, "UAL_Walk") ?? baseWalk;
+            if (baseRun != null)     unarmedSwap[baseRun]     = GetClip(ualClips, "UAL_Run") ?? baseRun;
+            if (baseAttack1 != null) unarmedSwap[baseAttack1] = GetClip(ualClips, "UAL_Punch_Jab") ?? baseAttack1;
+            if (baseAttack2 != null) unarmedSwap[baseAttack2] = GetClip(ualClips, "UAL_Punch_Cross", "UAL_Punch_Jab") ?? baseAttack2;
+            if (baseAttack3 != null) unarmedSwap[baseAttack3] = GetClip(ualClips, "UAL_Punch_Jab") ?? baseAttack3;
+            AnimatorOverrideController aocUnarmed = CreateOrUpdateOverrideController(AocUnarmedPath, controller, unarmedSwap);
+
+            var sword1HSwap = new Dictionary<AnimationClip, AnimationClip>();
+            if (baseIdle != null)    sword1HSwap[baseIdle]    = GetClip(ualClips, "UAL_Sword1H_Idle") ?? baseIdle;
+            if (baseWalk != null)    sword1HSwap[baseWalk]    = GetClip(ualClips, "UAL_Sword1H_Walk") ?? baseWalk;
+            if (baseRun != null)     sword1HSwap[baseRun]     = GetClip(ualClips, "UAL_Sword1H_Run") ?? baseRun;
+            if (baseAttack1 != null) sword1HSwap[baseAttack1] = GetClip(ualClips, "UAL_Sword1H_Attack1") ?? baseAttack1;
+            if (baseAttack2 != null) sword1HSwap[baseAttack2] = GetClip(ualClips, "UAL_Sword1H_Attack2") ?? baseAttack2;
+            if (baseAttack3 != null) sword1HSwap[baseAttack3] = GetClip(ualClips, "UAL_Sword1H_Attack3") ?? baseAttack3;
+            AnimatorOverrideController aocSword1H = CreateOrUpdateOverrideController(AocSword1HPath, controller, sword1HSwap);
+
+            CreateOrUpdateDefaultWeaponAssets(aocUnarmed, aocSword1H);
+
+            Debug.Log($"[CharacterAnimationAssetBuilder] Built Full-Body Alp3DAnimatorController_Humanoid (LayerCount={controller.layers.Length}, NO Layer1 mask): Avatar='{(heroAvatar != null ? heroAvatar.name : "NULL")}' (valid={(heroAvatar != null && heroAvatar.isValid)}), UALClips={ualClips.Count} (human={ualHumanCount}), AOC_Unarmed & AOC_1HSword & WeaponDefinitions updated.");
         }
 
         // =========================================================================

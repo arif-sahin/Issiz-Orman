@@ -29,10 +29,20 @@ namespace IssizOrman.Player
         public LayerMask hitLayerMask = ~0;
 
         [Header("3-Hit Combo & Aim Assist")]
-        public float comboResetWindow = 0.58f;
-        public float inputBufferWindow = 0.22f;
+        public float comboResetWindow = 0.62f;
+        public float inputBufferWindow = 0.34f;
         [Tooltip("Soft target-magnet cone half-angle in degrees toward the nearest in-range enemy ahead.")]
         public float softMagnetMaxAngle = 18f;
+
+        [Header("Modular Equipment (v2.0 D07)")]
+        [Tooltip("Optional starting weapon (leave null in legacy scenes for backwards-compatible armed sword; assign Weapon_Unarmed for awakening scenes).")]
+        public WeaponDefinition startingWeapon;
+        [Tooltip("Optional starting off-hand item (e.g., OffHand_KalkanShield on Hand_L socket).")]
+        public OffHandDefinition startingOffHand;
+        [Tooltip("Textured URP crescent alpha map (auto-loads Resources/VFX/Tex_SlashCrescent_URP if unassigned).")]
+        public Texture2D slashCrescentTexture;
+        [Tooltip("Textured URP sword ribbon alpha map (auto-loads Resources/VFX/Tex_SlashRibbon_URP if unassigned).")]
+        public Texture2D slashRibbonTexture;
 
         [Header("Unlockable Active Skill — Kut Darbesi (RMB / F)")]
         public int activeSkillBaseDamage = 62;
@@ -74,6 +84,12 @@ namespace IssizOrman.Player
         public int ActiveAttackToken => _hasArmedAttack ? _activeAttackToken : 0;
         public bool CanDashCancel => !_hasArmedAttack || _comboCancelOpened;
 
+        public WeaponDefinition EquippedWeapon => _equippedWeapon;
+        public OffHandDefinition EquippedOffHand => _equippedOffHand;
+        public bool HasArmedWeapon => _equippedWeapon == null || _equippedWeapon.isArmed;
+        public bool HasWeaponSlashVfx => _equippedWeapon == null || _equippedWeapon.hasSlashVfx;
+        public float OffHandDamageReduction => _equippedOffHand != null ? Mathf.Clamp(_equippedOffHand.passiveDamageReduction, 0f, 0.65f) : 0f;
+
         public KutBlessingType ActiveKutBlessing { get; private set; } = KutBlessingType.None;
         public bool IsActiveSkillUnlocked { get; private set; }
         public bool IsActiveSkillReady => IsActiveSkillUnlocked && _activeSkillCooldownTimer <= 0f;
@@ -89,6 +105,8 @@ namespace IssizOrman.Player
         public event Action<bool> OnActiveSkillUnlockedChanged;
         public event Action<float, float> OnActiveSkillCooldownChanged;
         public event Action OnActiveSkillCast;
+        public event Action<WeaponDefinition> OnWeaponEquipped;
+        public event Action<OffHandDefinition> OnOffHandEquipped;
 
         private const float MaxSafeRgbChannel = 0.65f;
         private const float MaxSafeSparkRgbChannel = 0.62f;
@@ -224,8 +242,13 @@ namespace IssizOrman.Player
 
         private Texture2D _fallbackSparkTexture;
         private Material _sharedSparkMaterial;
+        private Material _crescentVfxMaterial;
+        private Material _ribbonVfxMaterial;
 
-        private readonly Collider[] _hitBuffer = new Collider[32];
+        private WeaponDefinition _equippedWeapon;
+        private OffHandDefinition _equippedOffHand;
+
+        private readonly Collider[] _hitBuffer = new Collider[64];
         private readonly HashSet<IDamageable> _hitTargetsThisSwing = new HashSet<IDamageable>();
         private readonly PendingKnockback[] _pendingKnockbacks = new PendingKnockback[MaxPendingKnockbacks];
 
@@ -348,8 +371,102 @@ namespace IssizOrman.Player
         {
             TrySubscribeGameManager();
             TrySubscribeController();
+
+            if (startingWeapon != null && _equippedWeapon == null)
+            {
+                EquipWeapon(startingWeapon, playFeedback: false);
+            }
+            if (startingOffHand != null && _equippedOffHand == null)
+            {
+                EquipOffHand(startingOffHand, playFeedback: false);
+            }
+
             EnsureSwordTipTrail();
             RefreshControllerAnimEventSupport();
+        }
+
+        /// <summary>
+        /// Modularly equips a WeaponDefinition (Unarmed, 1H Sword, etc.), swapping full-body
+        /// AnimatorOverrideController, right-hand visual socket, combat timings, and slash palette.
+        /// </summary>
+        public void EquipWeapon(WeaponDefinition weapon, bool playFeedback = true)
+        {
+            DisarmActiveAttack();
+            ClearSwordTrails();
+            CurrentComboStep = 0;
+            _comboResetTimer = 0f;
+
+            _equippedWeapon = weapon;
+            if (weapon != null)
+            {
+                damage = Mathf.Max(1, weapon.baseDamage);
+                range = Mathf.Max(1.0f, weapon.baseRange);
+                closeGraceRadius = Mathf.Max(0.4f, weapon.closeGraceRadius);
+                comboResetWindow = Mathf.Max(0.25f, weapon.comboResetWindow);
+                slashArcColor = ClampSafeVfxColor(weapon.slashArcColor, MaxSafeAlpha);
+                finisherSlashColor = ClampSafeVfxColor(weapon.finisherSlashColor, MaxSafeAlpha);
+            }
+
+            if (visualRig == null)
+                visualRig = GetComponentInChildren<CharacterVisualRig>();
+
+            visualRig?.EquipWeaponVisual(weapon);
+
+            // Force re-binding of AnimationEvent support and SwordTip TrailRenderer on new weapon
+            _checkedEventController = null;
+            _boundSwordTip = null;
+            _swordTipTrail = null;
+            RefreshControllerAnimEventSupport();
+            EnsureSwordTipTrail();
+
+            if (playFeedback && weapon != null && weapon.isArmed)
+            {
+                if (weapon.equipClip != null)
+                {
+                    AudioManager.Instance?.PlayOneShotExternal(weapon.equipClip, 0.85f, 1.0f);
+                }
+                else
+                {
+                    AudioManager.Instance?.PlayWeaponEquip();
+                }
+            }
+
+            OnWeaponEquipped?.Invoke(weapon);
+        }
+
+        /// <summary>
+        /// Modularly equips an off-hand item (e.g., Kalkan Shield) onto LeftHand/OffHandSocket.
+        /// </summary>
+        public void EquipOffHand(OffHandDefinition offHand, bool playFeedback = true)
+        {
+            if (offHand != null && offHand.category == OffHandCategory.Shield &&
+                _equippedWeapon != null && !_equippedWeapon.allowOffHandShield)
+            {
+                return;
+            }
+
+            _equippedOffHand = offHand;
+            if (_health != null)
+            {
+                _health.DamageReduction = OffHandDamageReduction;
+            }
+
+            if (visualRig == null)
+                visualRig = GetComponentInChildren<CharacterVisualRig>();
+
+            visualRig?.EquipOffHandVisual(offHand);
+            _checkedEventController = null;
+            RefreshControllerAnimEventSupport();
+
+            if (playFeedback && offHand != null)
+            {
+                if (offHand.equipClip != null)
+                    AudioManager.Instance?.PlayOneShotExternal(offHand.equipClip, 0.82f, 1.0f);
+                else
+                    AudioManager.Instance?.PlayWeaponEquip();
+            }
+
+            OnOffHandEquipped?.Invoke(offHand);
         }
 
         private void OnDisable()
@@ -384,6 +501,16 @@ namespace IssizOrman.Player
                 Destroy(_sharedVfxMaterial);
                 _sharedVfxMaterial = null;
             }
+            if (_crescentVfxMaterial != null)
+            {
+                Destroy(_crescentVfxMaterial);
+                _crescentVfxMaterial = null;
+            }
+            if (_ribbonVfxMaterial != null)
+            {
+                Destroy(_ribbonVfxMaterial);
+                _ribbonVfxMaterial = null;
+            }
             if (_sharedSparkMaterial != null)
             {
                 Destroy(_sharedSparkMaterial);
@@ -393,6 +520,25 @@ namespace IssizOrman.Player
             {
                 Destroy(_fallbackSparkTexture);
                 _fallbackSparkTexture = null;
+            }
+            if (_comboSlashMeshes != null)
+            {
+                for (int i = 0; i < _comboSlashMeshes.Length; i++)
+                {
+                    if (_comboSlashMeshes[i] != null)
+                        Destroy(_comboSlashMeshes[i]);
+                }
+                _comboSlashMeshes = null;
+            }
+            if (_swordRibbonMesh != null)
+            {
+                Destroy(_swordRibbonMesh);
+                _swordRibbonMesh = null;
+            }
+            if (_skillWaveMesh != null)
+            {
+                Destroy(_skillWaveMesh);
+                _skillWaveMesh = null;
             }
         }
 
@@ -466,8 +612,11 @@ namespace IssizOrman.Player
             if (_bufferedAttackTimer > 0f)
             {
                 _bufferedAttackTimer -= dt;
-                bool canChainNow = (!_hasArmedAttack && _cooldownTimer <= 0f && !IsCastingSkill) ||
-                                   (_hasArmedAttack && _comboCancelOpened && !_armedIsSkill);
+                // Defensive Dash-Cancel always wins over combo chaining when both are buffered
+                bool dashWaiting = _playerController != null && _playerController.HasBufferedDash;
+                bool canChainNow = !dashWaiting && (
+                    (!_hasArmedAttack && _cooldownTimer <= 0f && !IsCastingSkill) ||
+                    (_hasArmedAttack && _comboCancelOpened && !_armedIsSkill));
                 if (canChainNow)
                 {
                     _bufferedAttackTimer = 0f;
@@ -649,7 +798,7 @@ namespace IssizOrman.Player
         /// </summary>
         public bool TryActiveSkill(Vector3 aimDirection)
         {
-            if (!IsActiveSkillUnlocked)
+            if (!IsActiveSkillUnlocked || !HasArmedWeapon)
                 return false;
 
             if (_health != null && _health.IsDead)
@@ -658,7 +807,7 @@ namespace IssizOrman.Player
             if (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing)
                 return false;
 
-            if (IsCastingSkill)
+            if (IsCastingSkill || (_hasArmedAttack && !_comboCancelOpened))
                 return false;
 
             if (_activeSkillCooldownTimer > 0f)
@@ -671,6 +820,7 @@ namespace IssizOrman.Player
                 return false;
             }
 
+            _comboResetTimer = 0f;
             Vector3 resolvedDir = ResolveAimDirection(aimDirection);
             ExecuteActiveSkill(resolvedDir);
             return true;
@@ -788,6 +938,47 @@ namespace IssizOrman.Player
         // 4-Stage Attack Arming & Stage Execution
         // =====================================================================
 
+        private ComboStepSpec ResolveComboSpec(int step1Based)
+        {
+            int idx = Mathf.Clamp(step1Based - 1, 0, ComboSpecs.Length - 1);
+            ComboStepSpec fallback = ComboSpecs[idx];
+
+            if (_equippedWeapon != null && _equippedWeapon.comboSteps != null && idx < _equippedWeapon.comboSteps.Length)
+            {
+                WeaponComboStepSpec w = _equippedWeapon.comboSteps[idx];
+                return new ComboStepSpec
+                {
+                    BaseDamage = Mathf.Max(1, w.baseDamage),
+                    ArcDegrees = Mathf.Max(45f, w.arcDegrees),
+                    Cooldown = Mathf.Max(0.18f, w.fallbackComboCancel),
+                    VisualDuration = idx == 2 ? 0.21f : 0.16f,
+                    SweepSign = w.sweepSign >= 0f ? 1f : -1f,
+                    LungeDistance = w.lungeDistance,
+                    LungeDuration = Mathf.Max(0.05f, w.lungeDuration),
+                    HitStopDuration = w.hitStopDuration,
+                    CameraBumpMagnitude = idx == 2 ? 0.19f : (idx == 1 ? 0.13f : 0.10f),
+                    ShakeIntensity = idx == 2 ? 0.18f : (idx == 1 ? 0.11f : 0.08f),
+                    ShakeDuration = idx == 2 ? 0.14f : 0.09f,
+                    KnockbackScale = Mathf.Max(0.25f, w.knockbackScale),
+                    DeferredKnockbackDist = Mathf.Max(0f, w.deferredKnockbackDistance),
+                    RangeBonus = w.rangeBonus,
+                    FallbackSwingStart = Mathf.Max(0.03f, w.fallbackSwingStart),
+                    FallbackHitImpact = Mathf.Max(0.06f, w.fallbackHitImpact),
+                    FallbackSwingEnd = Mathf.Max(0.10f, w.fallbackSwingEnd),
+                    FallbackComboCancel = Mathf.Max(0.14f, w.fallbackComboCancel),
+                    MaxDuration = Mathf.Max(0.35f, w.maxSafetyDuration),
+                    IsFinisher = idx == 2
+                };
+            }
+
+            // Respect Inspector base damage & arc overrides when no WeaponDefinition is assigned
+            float dmgRatio = ComboSpecs[0].BaseDamage > 0 ? (float)damage / ComboSpecs[0].BaseDamage : 1f;
+            fallback.BaseDamage = Mathf.Max(1, Mathf.RoundToInt(fallback.BaseDamage * dmgRatio));
+            if (idx == 0 && arcDegrees > 20f)
+                fallback.ArcDegrees = arcDegrees;
+            return fallback;
+        }
+
         private void ExecuteAttack(Vector3 resolvedDir)
         {
             if (_health != null && _health.IsDead)
@@ -801,7 +992,7 @@ namespace IssizOrman.Player
             int nextStep = continuingCombo ? CurrentComboStep + 1 : 1;
 
             CurrentComboStep = nextStep;
-            ComboStepSpec spec = ComboSpecs[nextStep - 1];
+            ComboStepSpec spec = ResolveComboSpec(nextStep);
 
             Vector3 magnetDir = ApplySoftMagnetAim(resolvedDir, range + spec.RangeBonus);
             LastAimDirection = magnetDir;
@@ -829,12 +1020,12 @@ namespace IssizOrman.Player
             {
                 // Generous safety fallback timers so real AnimationEvents always drive exact blade frames,
                 // while guaranteeing zero soft-locks if a clip is ever missing an event.
-                float scale = nextStep == 3 ? 1.35f : (nextStep == 2 ? 1.08f : 1.0f);
-                _fallbackSwingStartTime = 0.32f * scale;
-                _fallbackHitImpactTime = 0.54f * scale;
-                _fallbackSwingEndTime = 0.78f * scale;
-                _fallbackComboCancelTime = 0.86f * scale;
-                _maxArmedDuration = 1.25f * scale;
+                float scale = nextStep == 3 ? 1.25f : (nextStep == 2 ? 1.06f : 1.0f);
+                _fallbackSwingStartTime = 0.28f * scale;
+                _fallbackHitImpactTime = 0.48f * scale;
+                _fallbackSwingEndTime = 0.70f * scale;
+                _fallbackComboCancelTime = 0.78f * scale;
+                _maxArmedDuration = 1.15f * scale;
             }
             else
             {
@@ -869,6 +1060,7 @@ namespace IssizOrman.Player
             _playerController?.ApplyTemporaryMoveLock(_fallbackComboCancelTime);
 
             visualRig?.AnimationEventRelay?.SetActiveAttackToken(token);
+            visualRig?.SnapFacingImmediate(magnetDir);
             visualRig?.SetFacing(magnetDir);
             visualRig?.TriggerAttackSwing(nextStep);
         }
@@ -928,6 +1120,7 @@ namespace IssizOrman.Player
             _playerController?.ApplyTemporaryMoveLock(lockDur);
 
             visualRig?.AnimationEventRelay?.SetActiveAttackToken(token);
+            visualRig?.SnapFacingImmediate(magnetDir);
             visualRig?.SetFacing(magnetDir);
             visualRig?.TriggerSkill();
 
@@ -975,10 +1168,13 @@ namespace IssizOrman.Player
 
             _swingStarted = true;
 
-            Color trailTint = _armedIsSkill
-                ? ResolveActiveSlashTint(false, true)
-                : _activeSlashTint;
-            StartSwordTrailEmission(trailTint);
+            if (HasWeaponSlashVfx || _armedIsSkill)
+            {
+                Color trailTint = _armedIsSkill
+                    ? ResolveActiveSlashTint(false, true)
+                    : _activeSlashTint;
+                StartSwordTrailEmission(trailTint);
+            }
 
             if (_armedIsSkill)
             {
@@ -987,9 +1183,19 @@ namespace IssizOrman.Player
             }
             else
             {
-                int stepIdx = Mathf.Clamp(_armedComboStep - 1, 0, ComboSpecs.Length - 1);
-                ComboStepSpec spec = ComboSpecs[stepIdx];
-                AudioManager.Instance?.PlaySwordSwing(_armedComboStep);
+                ComboStepSpec spec = ResolveComboSpec(_armedComboStep);
+                if (_equippedWeapon != null && _equippedWeapon.swingClips != null && _equippedWeapon.swingClips.Length > 0)
+                {
+                    AudioClip clip = _equippedWeapon.swingClips[(_armedComboStep - 1) % _equippedWeapon.swingClips.Length];
+                    if (clip != null)
+                        AudioManager.Instance?.PlayOneShotExternal(clip, _armedComboStep == 3 ? 0.90f : 0.76f, _armedComboStep == 3 ? 0.90f : UnityEngine.Random.Range(0.95f, 1.07f));
+                    else
+                        AudioManager.Instance?.PlaySwordSwing(_armedComboStep);
+                }
+                else
+                {
+                    AudioManager.Instance?.PlaySwordSwing(_armedComboStep);
+                }
                 _playerController?.TriggerAttackLunge(_armedAimDirection, spec.LungeDistance, spec.LungeDuration);
             }
         }
@@ -1013,9 +1219,11 @@ namespace IssizOrman.Player
             }
             else
             {
-                int stepIdx = Mathf.Clamp(_armedComboStep - 1, 0, ComboSpecs.Length - 1);
-                ComboStepSpec spec = ComboSpecs[stepIdx];
-                ShowSlashArc(_armedAimDirection, spec.IsFinisher);
+                ComboStepSpec spec = ResolveComboSpec(_armedComboStep);
+                if (HasWeaponSlashVfx)
+                {
+                    ShowSlashArc(_armedAimDirection, spec.IsFinisher);
+                }
                 PerformSlashHitCheck(_armedAimDirection, spec, _armedComboStep);
             }
         }
@@ -1057,6 +1265,13 @@ namespace IssizOrman.Player
         {
             if (!_hasArmedAttack)
                 return;
+
+            // Refund 75% of Kut Darbesi cooldown if interrupted before HitImpact actually landed.
+            if (_armedIsSkill && !_hitImpactFired && _activeSkillCooldownTimer > 0f)
+            {
+                _activeSkillCooldownTimer *= 0.25f;
+                OnActiveSkillCooldownChanged?.Invoke(_activeSkillCooldownTimer, ActiveSkillCooldownNormalized);
+            }
 
             // AnyState -> Hit interrupts active Attack/Skill state so AnimationEvents will never fire;
             // disarm immediately to prevent 0.86-1.16s movement/attack freeze and phantom ghost swings.
@@ -1170,7 +1385,7 @@ namespace IssizOrman.Player
                 if (targetHealth != null && targetHealth.IsDead)
                     continue;
 
-                Vector3 closestPoint = col.ClosestPoint(origin);
+                Vector3 closestPoint = SafeClosestPoint(col, origin);
                 Vector3 toTarget = closestPoint - transform.position;
                 toTarget.y = 0f;
                 float dist = toTarget.magnitude;
@@ -1242,7 +1457,7 @@ namespace IssizOrman.Player
                 if (damageable == null || _hitTargetsThisSwing.Contains(damageable))
                     continue;
 
-                Vector3 closestPoint = col.ClosestPoint(origin);
+                Vector3 closestPoint = SafeClosestPoint(col, origin);
                 Vector3 toTarget = closestPoint - transform.position;
                 toTarget.y = 0f;
                 float dist = toTarget.magnitude;
@@ -1283,7 +1498,18 @@ namespace IssizOrman.Player
                     : aimDir;
 
                 // Layer 2 (+ Layer 3 resonance on Step 3) plays immediately via PlayOneShot unaffected by HitStop timeScale.
-                AudioManager.Instance?.PlayHitImpact(comboStep, isKutSkill: false);
+                if (_equippedWeapon != null && _equippedWeapon.hitClips != null && _equippedWeapon.hitClips.Length > 0)
+                {
+                    AudioClip hitClip = _equippedWeapon.hitClips[UnityEngine.Random.Range(0, _equippedWeapon.hitClips.Length)];
+                    if (hitClip != null)
+                        AudioManager.Instance?.PlayOneShotExternal(hitClip, comboStep == 3 ? 0.92f : 0.80f, UnityEngine.Random.Range(0.92f, 1.08f));
+                    if (comboStep >= 3 && HasArmedWeapon)
+                        AudioManager.Instance?.PlayFinisherResonance(isKutSkill: false);
+                }
+                else
+                {
+                    AudioManager.Instance?.PlayHitImpact(comboStep, isKutSkill: false);
+                }
 
                 float hitStop = bozkurtFinisherCrit ? 0.085f : spec.HitStopDuration;
                 float bumpMag = bozkurtFinisherCrit ? Mathf.Min(0.22f, spec.CameraBumpMagnitude + 0.02f) : spec.CameraBumpMagnitude;
@@ -1331,7 +1557,7 @@ namespace IssizOrman.Player
                 if (damageable == null || _hitTargetsThisSwing.Contains(damageable))
                     continue;
 
-                Vector3 closestPoint = col.ClosestPoint(origin);
+                Vector3 closestPoint = SafeClosestPoint(col, origin);
                 Vector3 toTarget = closestPoint - transform.position;
                 toTarget.y = 0f;
                 float dist = toTarget.magnitude;
@@ -1679,38 +1905,83 @@ namespace IssizOrman.Player
             }
         }
 
-        private Material GetOrCreateSafeVfxMaterial()
+        private static Vector3 SafeClosestPoint(Collider col, Vector3 point)
         {
-            if (_sharedVfxMaterial != null)
-                return _sharedVfxMaterial;
+            if (col == null)
+                return point;
+            if (col is MeshCollider mc && !mc.convex)
+                return col.bounds.ClosestPoint(point);
+            return col.ClosestPoint(point);
+        }
 
+        private Material CreateTexturedUrpSlashMaterial(string matName, Texture2D tex)
+        {
             Shader shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
             if (shader == null)
                 shader = Shader.Find("Sprites/Default");
             if (shader == null)
                 shader = Shader.Find("Universal Render Pipeline/Unlit");
 
-            _sharedVfxMaterial = new Material(shader)
+            Material mat = new Material(shader)
             {
-                name = "SlashArc_MoonlitBronze_RuntimeMat"
+                name = matName
             };
-            _sharedVfxMaterial.color = Color.white;
-            if (_sharedVfxMaterial.HasProperty("_BaseColor"))
-                _sharedVfxMaterial.SetColor("_BaseColor", Color.white);
-
-            if (_sharedVfxMaterial.HasProperty("_Surface"))
+            mat.color = Color.white;
+            if (mat.HasProperty("_BaseColor"))
+                mat.SetColor("_BaseColor", Color.white);
+            if (tex != null)
             {
-                _sharedVfxMaterial.SetFloat("_Surface", 1f);
-                _sharedVfxMaterial.SetFloat("_Blend", 0f);
-                _sharedVfxMaterial.SetFloat("_Cull", 0f);
-                _sharedVfxMaterial.SetFloat("_ZWrite", 0f);
-                _sharedVfxMaterial.SetOverrideTag("RenderType", "Transparent");
-                _sharedVfxMaterial.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-                _sharedVfxMaterial.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-                _sharedVfxMaterial.renderQueue = (int)RenderQueue.Transparent;
-                _sharedVfxMaterial.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.mainTexture = tex;
+                if (mat.HasProperty("_BaseMap"))
+                    mat.SetTexture("_BaseMap", tex);
             }
 
+            if (mat.HasProperty("_Surface"))
+            {
+                mat.SetFloat("_Surface", 1f);
+                mat.SetFloat("_Blend", 0f);
+                mat.SetFloat("_Cull", 0f);
+                mat.SetFloat("_ZWrite", 0f);
+                mat.SetOverrideTag("RenderType", "Transparent");
+                mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+                mat.renderQueue = (int)RenderQueue.Transparent;
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            }
+
+            return mat;
+        }
+
+        private Material GetOrCreateCrescentVfxMaterial()
+        {
+            if (_crescentVfxMaterial != null)
+                return _crescentVfxMaterial;
+
+            if (slashCrescentTexture == null)
+                slashCrescentTexture = Resources.Load<Texture2D>("VFX/Tex_SlashCrescent_URP");
+
+            _crescentVfxMaterial = CreateTexturedUrpSlashMaterial("SlashCrescent_URP_TexturedMat", slashCrescentTexture);
+            return _crescentVfxMaterial;
+        }
+
+        private Material GetOrCreateRibbonVfxMaterial()
+        {
+            if (_ribbonVfxMaterial != null)
+                return _ribbonVfxMaterial;
+
+            if (slashRibbonTexture == null)
+                slashRibbonTexture = Resources.Load<Texture2D>("VFX/Tex_SlashRibbon_URP");
+
+            _ribbonVfxMaterial = CreateTexturedUrpSlashMaterial("SlashRibbon_URP_TexturedMat", slashRibbonTexture);
+            return _ribbonVfxMaterial;
+        }
+
+        private Material GetOrCreateSafeVfxMaterial()
+        {
+            if (_sharedVfxMaterial != null)
+                return _sharedVfxMaterial;
+
+            _sharedVfxMaterial = CreateTexturedUrpSlashMaterial("SlashArc_MoonlitBronze_RuntimeMat", null);
             return _sharedVfxMaterial;
         }
 
@@ -1732,7 +2003,7 @@ namespace IssizOrman.Player
             mf.sharedMesh = _swordRibbonMesh;
 
             MeshRenderer mr = ribbonObj.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = GetOrCreateSafeVfxMaterial();
+            mr.sharedMaterial = GetOrCreateRibbonVfxMaterial();
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
 
@@ -1765,7 +2036,7 @@ namespace IssizOrman.Player
             _swordTipTrail.numCapVertices = 2;
             _swordTipTrail.shadowCastingMode = ShadowCastingMode.Off;
             _swordTipTrail.receiveShadows = false;
-            _swordTipTrail.sharedMaterial = GetOrCreateSafeVfxMaterial();
+            _swordTipTrail.sharedMaterial = GetOrCreateRibbonVfxMaterial();
             _swordTipTrail.emitting = false;
             ApplyTrailColor(slashArcColor);
         }
@@ -2001,7 +2272,7 @@ namespace IssizOrman.Player
             _slashMeshFilter.sharedMesh = _activeSlashMesh;
 
             MeshRenderer mr = arcObj.AddComponent<MeshRenderer>();
-            mr.sharedMaterial = GetOrCreateSafeVfxMaterial();
+            mr.sharedMaterial = GetOrCreateCrescentVfxMaterial();
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
 

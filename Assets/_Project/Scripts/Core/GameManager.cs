@@ -18,8 +18,10 @@ namespace IssizOrman.Core
         [SerializeField] private Transform playerTransform;
         [SerializeField] private HealthComponent playerHealth;
         [SerializeField] private int totalLoreSigns = 1;
+        [SerializeField] private bool autoCountSceneLoreSigns = true;
 
         private readonly HashSet<string> _readLoreSignIds = new HashSet<string>();
+        private readonly HashSet<string> _awakenedMemoryIds = new HashSet<string>();
 
         public GameState State { get; private set; } = GameState.MainMenu;
         public Transform PlayerTransform => playerTransform;
@@ -38,6 +40,7 @@ namespace IssizOrman.Core
         public event Action<GameState> OnGameStateChanged;
         public event Action OnRunStarted;
         public event Action<LoreSignDataSO> OnLoreOpened;
+        public event Action<LoreSignDataSO, string, string> OnMemoryAwakeningTriggered;
         public event Action<int, int> OnLoreProgressChanged;
         public event Action<LootItemSO> OnItemCollected;
         public event Action<string> OnObjectiveChanged;
@@ -92,6 +95,15 @@ namespace IssizOrman.Core
         private void Start()
         {
             ResolvePlayerReferences();
+
+            if (autoCountSceneLoreSigns)
+            {
+                IssizOrman.World.LoreSign[] sceneSigns = FindObjectsByType<IssizOrman.World.LoreSign>(FindObjectsSortMode.None);
+                if (sceneSigns != null && sceneSigns.Length > 0)
+                {
+                    totalLoreSigns = sceneSigns.Length;
+                }
+            }
 
             if (playerHealth != null)
             {
@@ -224,6 +236,16 @@ namespace IssizOrman.Core
             {
                 SetState(GameState.Playing);
             }
+        }
+
+        public void TriggerMemoryAwakening(LoreSignDataSO memoryData, string combatHintTr = null, string combatHintEn = null)
+        {
+            if (memoryData == null)
+                return;
+
+            string key = !string.IsNullOrEmpty(memoryData.signId) ? memoryData.signId : memoryData.name;
+            _awakenedMemoryIds.Add(key);
+            OnMemoryAwakeningTriggered?.Invoke(memoryData, combatHintTr, combatHintEn);
         }
 
         public void NotifyItemCollected(LootItemSO item)

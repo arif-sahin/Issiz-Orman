@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AOC_Alp_1HSword
+  m_Controller: {fileID: 9100000, guid: 49e909483f187b3489af9c5c60b8c56b, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: -623603649343465320, guid: 12aea2b750a3e02488cfb59f45897efc, type: 3}
+    m_OverrideClip: {fileID: 0}
+  - m_OriginalClip: {fileID: -623603649343465320, guid: abcc48c43bee3e842a931482b49697ab, type: 3}
+    m_OverrideClip: {fileID: -623603649343465320, guid: abcc48c43bee3e842a931482b49697ab, type: 3}
+  - m_OriginalClip: {fileID: -623603649343465320, guid: 3e6745d1a18a2164a8fe3f2377aa12be, type: 3}
+    m_OverrideClip: {fileID: -623603649343465320, guid: 3e6745d1a18a2164a8fe3f2377aa12be, type: 3}
+  - m_OriginalClip: {fileID: -623603649343465320, guid: 25d021865a481e649a1cb2f47603ff23, type: 3}
+    m_OverrideClip: {fileID: 0}
+  - m_OriginalClip: {fileID: -623603649343465320, guid: 6f1a7ea8cb096c74c93b1da15c05b2db, type: 3}
+    m_OverrideClip: {fileID: 0}
+  - m_OriginalClip: {fileID: -623603649343465320, guid: f0a3146b7a471ab4a9b4b2c9ccb9efbc, type: 3}
+    m_OverrideClip: {fileID: -623603649343465320, guid: f0a3146b7a471ab4a9b4b2c9ccb9efbc, type: 3}
+  - m_OriginalClip: {fileID: -623603649343465320, guid: 23853d5b413edfa4ab352616609cebe2, type: 3}
+    m_OverrideClip: {fileID: -623603649343465320, guid: 23853d5b413edfa4ab352616609cebe2, type: 3}
+  - m_OriginalClip: {fileID: -623603649343465320, guid: 414767106c5b3794d8c33db8f3361a69, type: 3}
+    m_OverrideClip: {fileID: -623603649343465320, guid: 414767106c5b3794d8c33db8f3361a69, type: 3}
+  - m_OriginalClip: {fileID: -623603649343465320, guid: 5a95171b3ec286e47a8af3e34b44c118, type: 3}
+    m_OverrideClip: {fileID: 0}
+  - m_OriginalClip: {fileID: -623603649343465320, guid: 9821e77598e7df245bd51f08104b7644, type: 3}
+    m_OverrideClip: {fileID: -623603649343465320, guid: 9821e77598e7df245bd51f08104b7644, type: 3}
