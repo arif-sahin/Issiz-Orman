@@ -109,37 +109,49 @@ namespace IssizOrman.Data
                 case KutBlessingType.BozkurtKeskinligi:
                     return new KutBlessingDefinition(
                         KutBlessingType.BozkurtKeskinligi,
-                        "Bozkurt Keskinliği",
-                        "PASİF LÜTUF",
-                        "+%35 Kılıç Hasarı ve 3. kombo vuruşunda güçlendirilmiş bitirici darbe.",
-                        "Bozkurt Keskinliği kılıcına işlendi (+%35 Hasar & Güçlü Bitirici)!",
+                        LocalizationService.Pick("Bozkurt Keskinliği", "Gray Wolf's Edge"),
+                        LocalizationService.Pick("PASİF LÜTUF", "PASSIVE BLESSING"),
+                        LocalizationService.Pick(
+                            "+%35 Kılıç Hasarı ve 3. kombo vuruşunda güçlendirilmiş bitirici darbe.",
+                            "+35% Sword Damage and an empowered 3rd-hit combo finisher."),
+                        LocalizationService.Pick(
+                            "Bozkurt Keskinliği kılıcına işlendi (+%35 Hasar & Güçlü Bitirici)!",
+                            "Gray Wolf's Edge etched into your blade (+35% Damage & Strong Finisher)!"),
                         EmberGold
                     );
 
                 case KutBlessingType.YelAdimi:
                     return new KutBlessingDefinition(
                         KutBlessingType.YelAdimi,
-                        "Yel Adımı",
-                        "PASİF LÜTUF",
-                        "+%18 Hareket Hızı, -%32 Atılma Bekleme ve atılma sonrası kısa kaçınma ile +%25 hasar.",
-                        "Yel Adımı kuşanıldı (Hızlı Koşu, Kısa Atılma & Atılma Sonrası Güç)!",
+                        LocalizationService.Pick("Yel Adımı", "Wind Stride"),
+                        LocalizationService.Pick("PASİF LÜTUF", "PASSIVE BLESSING"),
+                        LocalizationService.Pick(
+                            "+%18 Hareket Hızı, -%32 Atılma Bekleme ve atılma sonrası kısa kaçınma ile +%25 hasar.",
+                            "+18% Move Speed, -32% Dodge Cooldown, and brief post-dodge evasion with +25% damage."),
+                        LocalizationService.Pick(
+                            "Yel Adımı kuşanıldı (Hızlı Koşu, Kısa Atılma & Atılma Sonrası Güç)!",
+                            "Wind Stride claimed (Faster Sprint, Shorter Dodge & Post-Dodge Surge)!"),
                         RuneTurquoise
                     );
 
                 case KutBlessingType.KutDarbesi:
                     return new KutBlessingDefinition(
                         KutBlessingType.KutDarbesi,
-                        "Kut Darbesi",
-                        "AKTİF YETENEK  [SAĞ TIK / F]",
-                        "Önündeki düşmanlara ay-turkuazı şok dalgası savurur; geniş alan hasarı ve güçlü geri itme verir.",
-                        "Kut Darbesi açıldı! Kullanmak için Sağ Tık veya [F] tuşuna bas.",
+                        LocalizationService.Pick("Kut Darbesi", "Kut Strike"),
+                        LocalizationService.Pick("AKTİF YETENEK  [SAĞ TIK / F]", "ACTIVE SKILL  [RMB / F]"),
+                        LocalizationService.Pick(
+                            "Önündeki düşmanlara ay-turkuazı şok dalgası savurur; geniş alan hasarı ve güçlü geri itme verir.",
+                            "Unleashes a turquoise shockwave ahead, dealing wide area damage and heavy knockback."),
+                        LocalizationService.Pick(
+                            "Kut Darbesi açıldı! Kullanmak için Sağ Tık veya [F] tuşuna bas.",
+                            "Kut Strike unlocked! Press Right Click or [F] to cast."),
                         RuneTurquoise
                     );
 
                 default:
                     return new KutBlessingDefinition(
                         KutBlessingType.None,
-                        "Alınmadı",
+                        LocalizationService.Pick("Alınmadı", "None"),
                         string.Empty,
                         string.Empty,
                         string.Empty,
@@ -155,8 +167,10 @@ namespace IssizOrman.Data
                 case FangExchangeType.HealingPotion:
                     return new FangExchangeDefinition(
                         FangExchangeType.HealingPotion,
-                        "+1 Şifa İksiri",
-                        "Çantana bir Şifa İksiri ekler (+35 Can)",
+                        LocalizationService.Pick("+1 Şifa İksiri", "+1 Healing Potion"),
+                        LocalizationService.Pick(
+                            "Çantana bir Şifa İksiri ekler (+35 Can)",
+                            "Adds one Healing Potion to your satchel (+35 HP)"),
                         PotionExchangeCost,
                         RuneTurquoise
                     );
@@ -164,8 +178,10 @@ namespace IssizOrman.Data
                 case FangExchangeType.MaxHealthAndHeal:
                     return new FangExchangeDefinition(
                         FangExchangeType.MaxHealthAndHeal,
-                        "+20 Maks. Can & Şifa",
-                        "Azami canı +20 artırır ve canını tamamen yeniler",
+                        LocalizationService.Pick("+20 Maks. Can & Şifa", "+20 Max HP & Full Heal"),
+                        LocalizationService.Pick(
+                            "Azami canı +20 artırır ve canını tamamen yeniler",
+                            "Increases maximum health by +20 and restores full health"),
                         MaxHealthExchangeCost,
                         CrimsonVital
                     );
@@ -173,8 +189,10 @@ namespace IssizOrman.Data
                 case FangExchangeType.SwordDamageBoost:
                     return new FangExchangeDefinition(
                         FangExchangeType.SwordDamageBoost,
-                        "+%15 Kılıç Hasarı",
-                        "Bu koşu boyunca tüm kılıç darbelerini güçlendirir",
+                        LocalizationService.Pick("+%15 Kılıç Hasarı", "+15% Sword Damage"),
+                        LocalizationService.Pick(
+                            "Bu koşu boyunca tüm kılıç darbelerini güçlendirir",
+                            "Empowers all sword strikes for the rest of this run"),
                         DamageExchangeCost,
                         EmberGold
                     );
@@ -182,7 +200,7 @@ namespace IssizOrman.Data
                 default:
                     return new FangExchangeDefinition(
                         FangExchangeType.HealingPotion,
-                        "+1 Şifa İksiri",
+                        LocalizationService.Pick("+1 Şifa İksiri", "+1 Healing Potion"),
                         string.Empty,
                         PotionExchangeCost,
                         RuneTurquoise

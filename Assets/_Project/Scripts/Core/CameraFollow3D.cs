@@ -480,6 +480,32 @@ namespace IssizOrman.Core
             }
         }
 
+        /// <summary>
+        /// Immediately snaps the camera to the gameplay 3/4 isometric pose (cancelling any menu swoop).
+        /// Used after SaveManager teleports the player to a restored checkpoint/position.
+        /// </summary>
+        public void SnapToGameplayPose()
+        {
+            TryResolveTarget();
+            if (target == null)
+                return;
+
+            _isSwoopingFromMenu = false;
+            _wasInMenuFrame = false;
+            _lastTargetPosition = target.position;
+            _currentLookAhead = Vector3.zero;
+            _velocity = Vector3.zero;
+            ResetImpulses();
+            _initialized = true;
+
+            _basePosition = target.position + offset;
+            transform.position = _basePosition;
+            if (lockRotationToPitch)
+            {
+                transform.rotation = Quaternion.Euler(pitchAngle, yawAngle, 0f);
+            }
+        }
+
         private void SnapToInitialPose()
         {
             if (target == null)

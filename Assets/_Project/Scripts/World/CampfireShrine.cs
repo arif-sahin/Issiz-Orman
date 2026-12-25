@@ -1,5 +1,6 @@
 using IssizOrman.Audio;
 using IssizOrman.Core;
+using IssizOrman.Data;
 using UnityEngine;
 
 namespace IssizOrman.World
@@ -18,8 +19,10 @@ namespace IssizOrman.World
         [SerializeField] private float restLightBoost = 2.2f;
         [SerializeField] private float restBoostDuration = 2.0f;
 
-        [Header("Feedback")]
-        [SerializeField] private string usedToast = "Ocak ateşi yaralarını sardı — Can Doldu!";
+        [Header("Persistence & Feedback")]
+        [SerializeField] private string shrineId;
+        [SerializeField] private string usedToast = "Ocak ateşi yaralarını sardı — Can Doldu & İlerleme Kaydedildi!";
+        [SerializeField] private string usedToastEn = "The hearth mends your wounds — Health Full & Progress Saved!";
 
         private bool _used;
         private float _baseIntensity = 2.8f;
@@ -27,8 +30,11 @@ namespace IssizOrman.World
         private float _noiseSeed;
 
         public bool IsUsed => _used;
+        public string PersistenceId => !string.IsNullOrWhiteSpace(shrineId) ? shrineId : gameObject.name;
 
-        public string InteractPrompt => "[E] Ocak Başında Dinlen (Tam Şifa)";
+        public string InteractPrompt => LocalizationService.Pick(
+            "[E] Ocak Başında Dinlen (Şifa & Kayıt)",
+            "[E] Rest at Hearth (Full Heal & Save)");
 
         public bool CanInteract =>
             !_used && (GameManager.Instance == null || GameManager.Instance.State == GameState.Playing);
@@ -95,7 +101,18 @@ namespace IssizOrman.World
             }
 
             AudioManager.Instance?.PlayShrineBlessing();
-            GameManager.Instance?.ShowToast(usedToast);
+            GameManager.Instance?.ShowToast(LocalizationService.Pick(usedToast, usedToastEn));
+
+            Transform playerTf = interactor != null ? interactor.transform : GameManager.Instance?.PlayerTransform;
+            Vector3 checkpointPos = playerTf != null ? playerTf.position : transform.position;
+            float checkpointYaw = playerTf != null ? playerTf.eulerAngles.y : transform.eulerAngles.y;
+            SaveManager.Instance?.RecordCampfireRestAndSave(PersistenceId, checkpointPos, checkpointYaw);
+        }
+
+        public void RestoreUsedSilent()
+        {
+            _used = true;
+            _boostTimer = 0f;
         }
     }
 }

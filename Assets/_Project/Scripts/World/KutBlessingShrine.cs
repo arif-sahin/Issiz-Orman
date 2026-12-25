@@ -53,8 +53,8 @@ namespace IssizOrman.World
         public KutBlessingType ClaimedBlessing => _claimedBlessing;
 
         public string InteractPrompt => _blessingClaimed
-            ? "[E] Kut Sunağı — Çakal Dişi Takası"
-            : "[E] Kut Sunağı — Lütuf Seç & Diş Takası";
+            ? LocalizationService.Pick("[E] Kut Sunağı — Çakal Dişi Takası", "[E] Kut Shrine — Jackal Fang Exchange")
+            : LocalizationService.Pick("[E] Kut Sunağı — Lütuf Seç & Diş Takası", "[E] Kut Shrine — Claim Blessing & Exchange");
 
         public bool CanInteract =>
             GameManager.Instance == null || GameManager.Instance.State == GameState.Playing;
@@ -142,6 +142,7 @@ namespace IssizOrman.World
             PlayShrineCelebration(shakeIntensity: 0.16f, shakeDuration: 0.14f);
             GameManager.Instance?.ShowToast(toast);
             OnShrineStateChanged?.Invoke(this);
+            SaveManager.Instance?.SaveGame(showToast: false);
             return true;
         }
 
@@ -155,14 +156,16 @@ namespace IssizOrman.World
             PlayerInventory inventory = ResolvePlayerComponent<PlayerInventory>(interactor);
             if (inventory == null)
             {
-                feedbackMessage = "Çanta bulunamadı!";
+                feedbackMessage = LocalizationService.Pick("Çanta bulunamadı!", "Satchel not found!");
                 return false;
             }
 
             FangExchangeDefinition def = KutBlessingCatalog.GetExchange(exchangeType);
             if (!inventory.HasFangs(def.FangCost))
             {
-                feedbackMessage = $"Yetersiz Çakal Dişi ({inventory.FangCount}/{def.FangCost})";
+                feedbackMessage = LocalizationService.Pick(
+                    $"Yetersiz Çakal Dişi ({inventory.FangCount}/{def.FangCost})",
+                    $"Not enough Jackal Fangs ({inventory.FangCount}/{def.FangCost})");
                 GameManager.Instance?.ShowToast(feedbackMessage);
                 return false;
             }
@@ -172,17 +175,19 @@ namespace IssizOrman.World
                 case FangExchangeType.HealingPotion:
                     if (!inventory.TryExchangeFangsForPotion(def.FangCost, 1))
                     {
-                        feedbackMessage = "İksir takası tamamlanamadı.";
+                        feedbackMessage = LocalizationService.Pick("İksir takası tamamlanamadı.", "Potion exchange failed.");
                         return false;
                     }
-                    feedbackMessage = $"{def.FangCost} Çakal Dişi takas edildi → +1 Şifa İksiri!";
+                    feedbackMessage = LocalizationService.Pick(
+                        $"{def.FangCost} Çakal Dişi takas edildi → +1 Şifa İksiri!",
+                        $"Exchanged {def.FangCost} Jackal Fangs → +1 Healing Potion!");
                     break;
 
                 case FangExchangeType.MaxHealthAndHeal:
                     HealthComponent health = ResolvePlayerComponent<HealthComponent>(interactor);
                     if (health == null || health.IsDead)
                     {
-                        feedbackMessage = "Can bileşeni bulunamadı!";
+                        feedbackMessage = LocalizationService.Pick("Can bileşeni bulunamadı!", "Health component not found!");
                         return false;
                     }
 
@@ -191,7 +196,9 @@ namespace IssizOrman.World
 
                     int newMax = health.MaxHealth + KutBlessingCatalog.MaxHealthExchangeBonus;
                     health.ResetHealth(newMax);
-                    feedbackMessage = $"{def.FangCost} Çakal Dişi takas edildi → +{KutBlessingCatalog.MaxHealthExchangeBonus} Maks. Can & Tam Şifa!";
+                    feedbackMessage = LocalizationService.Pick(
+                        $"{def.FangCost} Çakal Dişi takas edildi → +{KutBlessingCatalog.MaxHealthExchangeBonus} Maks. Can & Tam Şifa!",
+                        $"Exchanged {def.FangCost} Jackal Fangs → +{KutBlessingCatalog.MaxHealthExchangeBonus} Max HP & Full Heal!");
                     break;
 
                 case FangExchangeType.SwordDamageBoost:
@@ -208,7 +215,9 @@ namespace IssizOrman.World
                         GameManager.Instance?.GrantKutBlessing(KutBlessingCatalog.DamageExchangeMultiplier);
                     }
 
-                    feedbackMessage = $"{def.FangCost} Çakal Dişi takas edildi → +%15 Kılıç Hasarı!";
+                    feedbackMessage = LocalizationService.Pick(
+                        $"{def.FangCost} Çakal Dişi takas edildi → +%15 Kılıç Hasarı!",
+                        $"Exchanged {def.FangCost} Jackal Fangs → +15% Sword Damage!");
                     break;
 
                 default:
@@ -218,7 +227,22 @@ namespace IssizOrman.World
             PlayShrineCelebration(shakeIntensity: 0.10f, shakeDuration: 0.10f);
             GameManager.Instance?.ShowToast(feedbackMessage);
             OnShrineStateChanged?.Invoke(this);
+            SaveManager.Instance?.SaveGame(showToast: false);
             return true;
+        }
+
+        /// <summary>
+        /// Silently restores a claimed Kut blessing visual state when loading a JSON save.
+        /// </summary>
+        public void RestoreClaimedSilent(KutBlessingType blessing)
+        {
+            if (blessing == KutBlessingType.None)
+                return;
+
+            _blessingClaimed = true;
+            _claimedBlessing = blessing;
+            ApplyRuneVisuals(immediate: true);
+            OnShrineStateChanged?.Invoke(this);
         }
 
         /// <summary>

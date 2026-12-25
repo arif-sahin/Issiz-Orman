@@ -1,5 +1,6 @@
 using IssizOrman.Audio;
 using IssizOrman.Core;
+using IssizOrman.Data;
 using UnityEngine;
 
 namespace IssizOrman.World
@@ -26,7 +27,9 @@ namespace IssizOrman.World
             (GameManager.Instance.AlphaDefeated || GameManager.Instance.HasSacredRelic);
 
         public string InteractPrompt =>
-            IsAwakened ? "[E] Kadim Sunağı Mühürle (Zafer)" : "[E] Kadim Sunağı İncele";
+            IsAwakened
+                ? LocalizationService.Pick("[E] Kadim Sunağı Mühürle (Zafer)", "[E] Seal the Ancient Altar (Victory)")
+                : LocalizationService.Pick("[E] Kadim Sunağı İncele", "[E] Inspect the Ancient Altar");
 
         public bool CanInteract =>
             !_activated && (GameManager.Instance == null || GameManager.Instance.State == GameState.Playing);
@@ -58,7 +61,9 @@ namespace IssizOrman.World
             else
             {
                 AudioManager.Instance?.PlayLoreOpen();
-                GameManager.Instance?.ShowToast("Kadim Sunak mühürlü! Önce Kara Çakal'ı (Alfa) alt et.");
+                GameManager.Instance?.ShowToast(LocalizationService.Pick(
+                    "Kadim Sunak mühürlü! Önce Kara Çakal'ı (Alfa) alt et.",
+                    "The Ancient Altar is sealed! Defeat the Black Jackal (Alpha) first."));
             }
         }
 

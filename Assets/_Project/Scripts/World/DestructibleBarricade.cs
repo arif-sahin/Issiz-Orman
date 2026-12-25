@@ -1,6 +1,7 @@
 using System.Collections;
 using IssizOrman.Audio;
 using IssizOrman.Core;
+using IssizOrman.Data;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -17,9 +18,11 @@ namespace IssizOrman.World
         private static readonly int ColorId = Shader.PropertyToID("_Color");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
-        [Header("Durability")]
+        [Header("Durability & Persistence")]
+        [SerializeField] private string barricadeId;
         [SerializeField] private int maxHits = 2;
         [SerializeField] private string destroyToastMessage = "Barikat yıkıldı — yeni geçit açıldı!";
+        [SerializeField] private string destroyToastMessageEn = "Barricade shattered — new passage opened!";
 
         [Header("Visuals & Feedback")]
         [SerializeField] private GameObject intactVisualRoot;
@@ -44,6 +47,7 @@ namespace IssizOrman.World
         public int MaxHits => maxHits;
         public int RemainingHits => _remainingHits;
         public bool IsDestroyed => _isDestroyed;
+        public string PersistenceId => !string.IsNullOrWhiteSpace(barricadeId) ? barricadeId : gameObject.name;
 
         private void Reset()
         {
@@ -165,12 +169,56 @@ namespace IssizOrman.World
             AudioManager.Instance?.PlayTrapTrigger();
             CameraFollow3D.Instance?.Shake(0.24f, 0.16f);
 
-            if (!string.IsNullOrEmpty(destroyToastMessage))
+            string toast = LocalizationService.Pick(destroyToastMessage, destroyToastMessageEn);
+            if (!string.IsNullOrEmpty(toast))
             {
-                GameManager.Instance?.ShowToast(destroyToastMessage);
+                GameManager.Instance?.ShowToast(toast);
             }
 
             StartCoroutine(SpawnDebrisBurstRoutine(hitDirection));
+            SaveManager.Instance?.RecordBarricadeBrokenAndSave(PersistenceId);
+        }
+
+        /// <summary>
+        /// Silently restores a previously shattered barricade/shortcut from JSON save without SFX/shake.
+        /// </summary>
+        public void RestoreDestroyedSilent()
+        {
+            _isDestroyed = true;
+            _remainingHits = 0;
+
+            if (_navObstacle != null)
+            {
+                _navObstacle.carving = false;
+                _navObstacle.enabled = false;
+            }
+
+            if (_colliders != null)
+            {
+                for (int i = 0; i < _colliders.Length; i++)
+                {
+                    if (_colliders[i] != null)
+                        _colliders[i].enabled = false;
+                }
+            }
+
+            if (intactVisualRoot != null)
+            {
+                intactVisualRoot.SetActive(false);
+            }
+            else if (_intactRenderers != null)
+            {
+                for (int i = 0; i < _intactRenderers.Length; i++)
+                {
+                    if (_intactRenderers[i] != null)
+                        _intactRenderers[i].enabled = false;
+                }
+            }
+
+            if (debrisVisualRoot != null)
+            {
+                debrisVisualRoot.SetActive(true);
+            }
         }
 
         private IEnumerator HitFeedbackRoutine()

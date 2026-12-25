@@ -44,6 +44,18 @@ namespace IssizOrman.World
 
         public bool IsCollected => _collected;
 
+        public string PersistenceId
+        {
+            get
+            {
+                if (weaponToEquip != null && !string.IsNullOrWhiteSpace(weaponToEquip.weaponId))
+                    return "weapon:" + weaponToEquip.weaponId;
+                if (offHandToEquip != null && !string.IsNullOrWhiteSpace(offHandToEquip.offHandId))
+                    return "offhand:" + offHandToEquip.offHandId;
+                return gameObject.name;
+            }
+        }
+
         public string InteractPrompt => LocalizationService.Pick(promptTr, promptEn);
 
         public bool CanInteract
@@ -151,6 +163,25 @@ namespace IssizOrman.World
             }
 
             StartCoroutine(FadeOutLightRoutine());
+            SaveManager.Instance?.RecordRelicCollectedAndSave(PersistenceId);
+        }
+
+        /// <summary>
+        /// Silently hides the relic visual and light when restoring a save where it was already taken.
+        /// </summary>
+        public void RestoreCollectedSilent()
+        {
+            _collected = true;
+            if (pickupVisualRoot != null)
+            {
+                pickupVisualRoot.SetActive(false);
+            }
+
+            if (runePointLight != null)
+            {
+                runePointLight.intensity = 0f;
+                runePointLight.enabled = false;
+            }
         }
 
         private IEnumerator FadeOutLightRoutine()

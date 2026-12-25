@@ -43,6 +43,15 @@ namespace IssizOrman.Core
             OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
         }
 
+        public void RestoreHealth(int currentHealth, int newMaxHealth)
+        {
+            maxHealth = Mathf.Max(1, newMaxHealth);
+            CurrentHealth = Mathf.Clamp(currentHealth, 1, maxHealth);
+            IsInvulnerable = false;
+            _initialized = true;
+            OnHealthChanged?.Invoke(CurrentHealth, maxHealth);
+        }
+
         public void Heal(int amount)
         {
             if (amount <= 0 || IsDead)

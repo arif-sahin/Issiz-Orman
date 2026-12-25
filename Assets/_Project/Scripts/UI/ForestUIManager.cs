@@ -125,7 +125,27 @@ namespace IssizOrman.UI
         private bool _subscribedPixelToggle;
         private bool _subscribedAudio;
         private bool _subscribedShrineEvents;
+        private bool _subscribedLocalization;
+        private bool _subscribedSaveEvents;
         private AudioManager _boundAudioManager;
+        private SaveManager _boundSaveManager;
+
+        // Cached localized references & runtime Continue / Save / Language buttons
+        private Text _mainTitleSubText;
+        private Text _mainMenuSaveSummaryText;
+        private Button _continueButton;
+        private Text _continueButtonLabel;
+        private Button _mainMenuLangButton;
+        private Text _mainMenuLangLabel;
+        private Text _pauseTitleText;
+        private Button _pauseSaveButton;
+        private Text _pauseSaveLabel;
+        private Button _pauseLangButton;
+        private Text _pauseLangLabel;
+        private Text _invTitleText;
+        private Text _shrineTitleText;
+        private Text _exchangeHeaderText;
+        private Text _shrineCloseLabel;
 
         private float _toastTimer;
         private Color _toastBaseColor = new Color(0.96f, 0.88f, 0.65f, 1f);
@@ -167,6 +187,9 @@ namespace IssizOrman.UI
             public CanvasGroup Group;
             public Image FrameImage;
             public Image IconImage;
+            public Text TitleText;
+            public Text TagText;
+            public Text DescText;
             public Button ActionButton;
             public Image ButtonImage;
             public Text ButtonLabel;
@@ -177,7 +200,9 @@ namespace IssizOrman.UI
             public FangExchangeType Type;
             public CanvasGroup Group;
             public Button Button;
+            public Text TitleText;
             public Text CostText;
+            public Text SummaryText;
         }
 
         private GameObject _kutShrineModalPanel;
@@ -215,6 +240,7 @@ namespace IssizOrman.UI
             ResolveReferences();
             ResolveOrhunThemeAssets();
             EnsureRuneDecodeOverlay();
+            BuildBilingualAndSaveMenuWidgets();
             BuildActiveSkillHudSlot();
             BuildKutShrineModal();
             BindButtons();
@@ -408,6 +434,8 @@ namespace IssizOrman.UI
                 playerCombat.OnActiveSkillUnlockedChanged += HandleActiveSkillUnlockedChanged;
                 playerCombat.OnActiveSkillCooldownChanged += HandleActiveSkillCooldownChanged;
                 playerCombat.OnKutBlessingChanged += HandleKutBlessingChanged;
+                playerCombat.OnWeaponEquipped += HandleWeaponEquipped;
+                playerCombat.OnOffHandEquipped += HandleOffHandEquipped;
                 _subscribedCombat = true;
             }
 
@@ -447,6 +475,23 @@ namespace IssizOrman.UI
                 KutBlessingShrine.OnShrineStateChanged += HandleShrineStateChanged;
                 _subscribedShrineEvents = true;
             }
+
+            if (!_subscribedLocalization)
+            {
+                LocalizationService.OnLanguageChanged += HandleLanguageChanged;
+                _subscribedLocalization = true;
+            }
+
+            if (!_subscribedSaveEvents)
+            {
+                _boundSaveManager = SaveManager.EnsureInstance();
+                if (_boundSaveManager != null)
+                {
+                    _boundSaveManager.OnSaveChanged += HandleSaveChanged;
+                    _boundSaveManager.OnSaveApplied += HandleSaveApplied;
+                    _subscribedSaveEvents = true;
+                }
+            }
         }
 
         private void UnsubscribeEvents()
@@ -481,6 +526,8 @@ namespace IssizOrman.UI
                 playerCombat.OnActiveSkillUnlockedChanged -= HandleActiveSkillUnlockedChanged;
                 playerCombat.OnActiveSkillCooldownChanged -= HandleActiveSkillCooldownChanged;
                 playerCombat.OnKutBlessingChanged -= HandleKutBlessingChanged;
+                playerCombat.OnWeaponEquipped -= HandleWeaponEquipped;
+                playerCombat.OnOffHandEquipped -= HandleOffHandEquipped;
                 _subscribedCombat = false;
             }
 
@@ -515,12 +562,30 @@ namespace IssizOrman.UI
                 KutBlessingShrine.OnShrineStateChanged -= HandleShrineStateChanged;
                 _subscribedShrineEvents = false;
             }
+
+            if (_subscribedLocalization)
+            {
+                LocalizationService.OnLanguageChanged -= HandleLanguageChanged;
+                _subscribedLocalization = false;
+            }
+
+            if (_boundSaveManager != null && _subscribedSaveEvents)
+            {
+                _boundSaveManager.OnSaveChanged -= HandleSaveChanged;
+                _boundSaveManager.OnSaveApplied -= HandleSaveApplied;
+                _boundSaveManager = null;
+                _subscribedSaveEvents = false;
+            }
         }
 
         private void BindButtons()
         {
+            if (_continueButton != null) _continueButton.onClick.AddListener(OnContinueClicked);
             if (startButton != null) startButton.onClick.AddListener(OnStartClicked);
             if (quitButton != null) quitButton.onClick.AddListener(OnQuitClicked);
+            if (_mainMenuLangButton != null) _mainMenuLangButton.onClick.AddListener(OnToggleLanguageClicked);
+            if (_pauseLangButton != null) _pauseLangButton.onClick.AddListener(OnToggleLanguageClicked);
+            if (_pauseSaveButton != null) _pauseSaveButton.onClick.AddListener(OnManualSaveClicked);
             if (loreCloseButton != null) loreCloseButton.onClick.AddListener(OnLoreCloseClicked);
             if (usePotionButton != null) usePotionButton.onClick.AddListener(OnUsePotionClicked);
             if (inventoryCloseButton != null) inventoryCloseButton.onClick.AddListener(OnInventoryCloseClicked);
@@ -537,8 +602,12 @@ namespace IssizOrman.UI
 
         private void UnbindButtons()
         {
+            if (_continueButton != null) _continueButton.onClick.RemoveListener(OnContinueClicked);
             if (startButton != null) startButton.onClick.RemoveListener(OnStartClicked);
             if (quitButton != null) quitButton.onClick.RemoveListener(OnQuitClicked);
+            if (_mainMenuLangButton != null) _mainMenuLangButton.onClick.RemoveListener(OnToggleLanguageClicked);
+            if (_pauseLangButton != null) _pauseLangButton.onClick.RemoveListener(OnToggleLanguageClicked);
+            if (_pauseSaveButton != null) _pauseSaveButton.onClick.RemoveListener(OnManualSaveClicked);
             if (loreCloseButton != null) loreCloseButton.onClick.RemoveListener(OnLoreCloseClicked);
             if (usePotionButton != null) usePotionButton.onClick.RemoveListener(OnUsePotionClicked);
             if (inventoryCloseButton != null) inventoryCloseButton.onClick.RemoveListener(OnInventoryCloseClicked);
@@ -747,6 +816,341 @@ namespace IssizOrman.UI
             _spSolidFill = CreateRuntimeWhiteSprite();
         }
 
+        /// <summary>
+        /// Enhances MainMenuPanel, PausePanel, and InventoryPanel at runtime with Continue/New Game
+        /// JSON save controls and instant TR/EN language switcher buttons while keeping full visual
+        /// parity with the Orhun stone/iron palette across all scenes.
+        /// </summary>
+        private void BuildBilingualAndSaveMenuWidgets()
+        {
+            // 1. Main Menu Card (Continue, New Game/Enter Forest, TR/EN Language, Audio Mute, Quit)
+            if (mainMenuPanel != null && startButton != null)
+            {
+                Transform cardTf = startButton.transform.parent;
+                if (cardTf != null)
+                {
+                    Transform subTf = cardTf.Find("TitleSub");
+                    if (subTf != null)
+                        _mainTitleSubText = subTf.GetComponent<Text>();
+
+                    if (_continueButton == null)
+                    {
+                        _continueButton = CreateForgedButtonObject(
+                            cardTf,
+                            "ContinueButton",
+                            "DEVAM ET",
+                            _fontDisplayBold,
+                            21,
+                            _spBtnPrimary != null ? _spBtnPrimary : _spBtnIron,
+                            BoneTextColor,
+                            new Vector2(0.5f, 0.48f),
+                            new Vector2(0.5f, 0.48f),
+                            new Vector2(340f, 54f),
+                            Vector2.zero,
+                            out _continueButtonLabel
+                        );
+                    }
+
+                    if (_mainMenuSaveSummaryText == null)
+                    {
+                        _mainMenuSaveSummaryText = CreateTextObject(
+                            cardTf,
+                            "SaveSummaryText",
+                            string.Empty,
+                            _fontBodyBold,
+                            15,
+                            DefaultRuneColor,
+                            TextAnchor.MiddleCenter,
+                            new Vector2(0.06f, 0.56f),
+                            new Vector2(0.94f, 0.625f),
+                            Vector2.zero,
+                            Vector2.zero,
+                            addShadow: true
+                        );
+                    }
+
+                    if (_mainMenuLangButton == null)
+                    {
+                        _mainMenuLangButton = CreateForgedButtonObject(
+                            cardTf,
+                            "MainMenuLangButton",
+                            "DİL: TR",
+                            _fontDisplayBold,
+                            15,
+                            _spBtnIron != null ? _spBtnIron : _spBtnPrimary,
+                            BoneTextColor,
+                            new Vector2(0.5f, 0.24f),
+                            new Vector2(0.5f, 0.24f),
+                            new Vector2(164f, 44f),
+                            new Vector2(-88f, 0f),
+                            out _mainMenuLangLabel
+                        );
+                    }
+
+                    if (muteAudioButton == null)
+                    {
+                        muteAudioButton = CreateForgedButtonObject(
+                            cardTf,
+                            "MainMenuMuteButton",
+                            "SES: AÇIK",
+                            _fontDisplayBold,
+                            15,
+                            _spBtnIron != null ? _spBtnIron : _spBtnPrimary,
+                            BoneTextColor,
+                            new Vector2(0.5f, 0.24f),
+                            new Vector2(0.5f, 0.24f),
+                            new Vector2(164f, 44f),
+                            new Vector2(88f, 0f),
+                            out muteAudioLabel
+                        );
+                    }
+                }
+            }
+
+            // 2. Pause Card (Resume, Save Game, TR/EN Language + Mute side-by-side, Restart, Main Menu)
+            if (pausePanel != null && resumeButton != null)
+            {
+                Transform pauseCardTf = resumeButton.transform.parent;
+                if (pauseCardTf != null)
+                {
+                    Transform titleTf = pauseCardTf.Find("PauseTitle");
+                    if (titleTf != null)
+                        _pauseTitleText = titleTf.GetComponent<Text>();
+
+                    if (_pauseSaveButton == null)
+                    {
+                        _pauseSaveButton = CreateForgedButtonObject(
+                            pauseCardTf,
+                            "PauseSaveButton",
+                            "KAYDET",
+                            _fontDisplayBold,
+                            17,
+                            _spBtnIron != null ? _spBtnIron : _spBtnPrimary,
+                            BoneTextColor,
+                            new Vector2(0.5f, 0.585f),
+                            new Vector2(0.5f, 0.585f),
+                            new Vector2(320f, 44f),
+                            Vector2.zero,
+                            out _pauseSaveLabel
+                        );
+                    }
+
+                    if (_pauseLangButton == null)
+                    {
+                        _pauseLangButton = CreateForgedButtonObject(
+                            pauseCardTf,
+                            "PauseLangButton",
+                            "DİL: TR",
+                            _fontDisplayBold,
+                            15,
+                            _spBtnIron != null ? _spBtnIron : _spBtnPrimary,
+                            BoneTextColor,
+                            new Vector2(0.5f, 0.45f),
+                            new Vector2(0.5f, 0.45f),
+                            new Vector2(154f, 44f),
+                            new Vector2(-83f, 0f),
+                            out _pauseLangLabel
+                        );
+                    }
+
+                    if (pauseMuteAudioButton == null)
+                    {
+                        pauseMuteAudioButton = CreateForgedButtonObject(
+                            pauseCardTf,
+                            "PauseMuteButtonRuntime",
+                            "SES: AÇIK",
+                            _fontDisplayBold,
+                            15,
+                            _spBtnIron != null ? _spBtnIron : _spBtnPrimary,
+                            BoneTextColor,
+                            new Vector2(0.5f, 0.45f),
+                            new Vector2(0.5f, 0.45f),
+                            new Vector2(154f, 44f),
+                            new Vector2(83f, 0f),
+                            out pauseMuteAudioLabel
+                        );
+                    }
+
+                    LayoutPauseCard(pauseCardTf);
+                }
+            }
+
+            // 3. Inventory Title lookup
+            if (inventoryPanel != null)
+            {
+                Transform invTitleTf = FindDeepChild(inventoryPanel.transform, "InvTitle");
+                if (invTitleTf != null)
+                    _invTitleText = invTitleTf.GetComponent<Text>();
+            }
+        }
+
+        private void LayoutMainMenuCard(bool hasSave)
+        {
+            if (startButton == null)
+                return;
+
+            Transform cardTf = startButton.transform.parent;
+            if (cardTf == null)
+                return;
+
+            // Only re-layout standardized TitleCard frames cleanly; preserve exotic custom layouts safely.
+            if (cardTf is RectTransform cardRt && cardTf.name == "TitleCard")
+            {
+                cardRt.sizeDelta = new Vector2(Mathf.Max(560f, cardRt.sizeDelta.x), 550f);
+
+                SetAnchorRange(cardTf.Find("TitleMain"), new Vector2(0.06f, 0.78f), new Vector2(0.94f, 0.94f));
+                SetAnchorRange(cardTf.Find("TitleSub"), new Vector2(0.06f, 0.68f), new Vector2(0.94f, 0.77f));
+                SetAnchorRange(cardTf.Find("TitleDivider"), new Vector2(0.14f, 0.635f), new Vector2(0.86f, 0.665f));
+            }
+
+            SetActiveSafe(_continueButton != null ? _continueButton.gameObject : null, hasSave);
+            SetActiveSafe(_mainMenuSaveSummaryText != null ? _mainMenuSaveSummaryText.gameObject : null, hasSave);
+
+            if (hasSave)
+            {
+                if (_mainMenuSaveSummaryText != null)
+                {
+                    SaveManager sm = _boundSaveManager != null ? _boundSaveManager : SaveManager.Instance;
+                    _mainMenuSaveSummaryText.text = sm != null ? sm.GetSaveSummaryText() : string.Empty;
+                    SetAnchorRange(_mainMenuSaveSummaryText.transform, new Vector2(0.06f, 0.56f), new Vector2(0.94f, 0.625f));
+                }
+
+                PositionButton(_continueButton, new Vector2(0.5f, 0.485f), Vector2.zero, new Vector2(340f, 54f));
+                PositionButton(startButton, new Vector2(0.5f, 0.365f), Vector2.zero, new Vector2(340f, 46f));
+                ApplyButtonSprite(startButton, _spBtnIron != null ? _spBtnIron : _spBtnPrimary);
+
+                PositionButton(_mainMenuLangButton, new Vector2(0.5f, 0.245f), new Vector2(-88f, 0f), new Vector2(164f, 44f));
+                PositionButton(muteAudioButton, new Vector2(0.5f, 0.245f), new Vector2(88f, 0f), new Vector2(164f, 44f));
+                PositionButton(quitButton, new Vector2(0.5f, 0.125f), Vector2.zero, new Vector2(220f, 42f));
+            }
+            else
+            {
+                PositionButton(startButton, new Vector2(0.5f, 0.46f), Vector2.zero, new Vector2(340f, 58f));
+                ApplyButtonSprite(startButton, _spBtnPrimary != null ? _spBtnPrimary : _spBtnIron);
+
+                PositionButton(_mainMenuLangButton, new Vector2(0.5f, 0.315f), new Vector2(-88f, 0f), new Vector2(164f, 46f));
+                PositionButton(muteAudioButton, new Vector2(0.5f, 0.315f), new Vector2(88f, 0f), new Vector2(164f, 46f));
+                PositionButton(quitButton, new Vector2(0.5f, 0.165f), Vector2.zero, new Vector2(220f, 44f));
+            }
+        }
+
+        private void LayoutPauseCard(Transform pauseCardTf)
+        {
+            if (pauseCardTf == null)
+                return;
+
+            bool hasPixelBtn = togglePixelButton != null && togglePixelButton.transform.parent == pauseCardTf;
+            if (pauseCardTf is RectTransform cardRt && pauseCardTf.name == "PauseCard")
+            {
+                cardRt.sizeDelta = new Vector2(Mathf.Max(480f, cardRt.sizeDelta.x), hasPixelBtn ? 540f : 490f);
+                SetAnchorRange(pauseCardTf.Find("PauseTitle"), new Vector2(0.08f, 0.84f), new Vector2(0.92f, 0.95f));
+            }
+
+            if (hasPixelBtn)
+            {
+                PositionButton(resumeButton, new Vector2(0.5f, 0.74f), Vector2.zero, new Vector2(320f, 46f));
+                PositionButton(_pauseSaveButton, new Vector2(0.5f, 0.62f), Vector2.zero, new Vector2(320f, 42f));
+                PositionButton(_pauseLangButton, new Vector2(0.5f, 0.50f), new Vector2(-83f, 0f), new Vector2(154f, 42f));
+                PositionButton(pauseMuteAudioButton, new Vector2(0.5f, 0.50f), new Vector2(83f, 0f), new Vector2(154f, 42f));
+                SetButtonFontSize(pauseMuteAudioButton, 15);
+                PositionButton(togglePixelButton, new Vector2(0.5f, 0.38f), Vector2.zero, new Vector2(320f, 42f));
+                PositionButton(pauseRestartButton, new Vector2(0.5f, 0.26f), Vector2.zero, new Vector2(320f, 42f));
+                PositionButton(pauseMenuButton, new Vector2(0.5f, 0.14f), Vector2.zero, new Vector2(320f, 42f));
+            }
+            else
+            {
+                PositionButton(resumeButton, new Vector2(0.5f, 0.72f), Vector2.zero, new Vector2(320f, 48f));
+                PositionButton(_pauseSaveButton, new Vector2(0.5f, 0.585f), Vector2.zero, new Vector2(320f, 44f));
+                PositionButton(_pauseLangButton, new Vector2(0.5f, 0.45f), new Vector2(-83f, 0f), new Vector2(154f, 44f));
+                PositionButton(pauseMuteAudioButton, new Vector2(0.5f, 0.45f), new Vector2(83f, 0f), new Vector2(154f, 44f));
+                SetButtonFontSize(pauseMuteAudioButton, 15);
+                PositionButton(pauseRestartButton, new Vector2(0.5f, 0.315f), Vector2.zero, new Vector2(320f, 44f));
+                PositionButton(pauseMenuButton, new Vector2(0.5f, 0.175f), Vector2.zero, new Vector2(320f, 44f));
+            }
+        }
+
+        private void RefreshLocalizedStaticTexts()
+        {
+            bool en = LocalizationService.IsEnglish;
+            SaveManager sm = _boundSaveManager != null ? _boundSaveManager : SaveManager.Instance;
+            bool hasSave = sm != null && sm.HasSaveForActiveScene();
+
+            // Main Menu
+            if (_mainTitleSubText != null)
+            {
+                _mainTitleSubText.text = en
+                    ? "OLD TURKIC MEMORIES  ·  VERTICAL SLICE DEMO"
+                    : "GÖKTÜRK ANILARI  ·  DİKEY KESİT DEMO";
+            }
+
+            if (_continueButtonLabel != null)
+            {
+                _continueButtonLabel.text = en ? "CONTINUE" : "DEVAM ET";
+            }
+
+            SetButtonLabel(startButton, hasSave
+                ? (en ? "NEW GAME" : "YENİ OYUN")
+                : (en ? "ENTER THE FOREST" : "ORMANA ADIM AT"));
+            SetButtonLabel(quitButton, en ? "QUIT" : "ÇIKIŞ");
+
+            string langShort = en ? "LANG: EN" : "DİL: TR";
+            if (_mainMenuLangLabel != null)
+                _mainMenuLangLabel.text = langShort;
+            if (_pauseLangLabel != null)
+                _pauseLangLabel.text = langShort;
+
+            LayoutMainMenuCard(hasSave);
+
+            // Pause Menu
+            if (_pauseTitleText != null)
+                _pauseTitleText.text = en ? "PAUSED" : "DURAKLATILDI";
+            SetButtonLabel(resumeButton, en ? "RESUME" : "DEVAM ET");
+            if (_pauseSaveLabel != null)
+                _pauseSaveLabel.text = en ? "SAVE GAME" : "KAYDET";
+            SetButtonLabel(pauseRestartButton, en ? "RESTART" : "YENİDEN BAŞLAT");
+            SetButtonLabel(pauseMenuButton, en ? "MAIN MENU" : "ANA MENÜ");
+
+            // Inventory & Legacy Lore & End Screen Buttons
+            if (_invTitleText != null)
+                _invTitleText.text = en ? "SATCHEL" : "HEYBE";
+            SetButtonLabel(usePotionButton, en ? "HEAL POTION [Q]" : "ŞİFA İKSİRİ [Q]");
+            SetButtonLabel(inventoryCloseButton, en ? "CLOSE [TAB]" : "KAPAT [TAB]");
+            SetButtonLabel(loreCloseButton, en ? "CLOSE" : "KAPAT");
+            SetButtonLabel(endRestartButton, en ? "TRY AGAIN" : "TEKRAR DENE");
+            SetButtonLabel(endMenuButton, en ? "MAIN MENU" : "ANA MENÜ");
+
+            // Kut Shrine Modal static labels
+            if (_shrineTitleText != null)
+                _shrineTitleText.text = en ? "KUT SHRINE" : "KUT SUNAĞI";
+            if (_exchangeHeaderText != null)
+                _exchangeHeaderText.text = en ? "JACKAL FANG EXCHANGE" : "ÇAKAL DİŞİ TAKASI";
+            if (_shrineCloseLabel != null)
+                _shrineCloseLabel.text = en ? "LEAVE  [ESC]" : "AYRIL  [ESC]";
+
+            // Audio & Pixel labels
+            AudioManager am = _boundAudioManager != null ? _boundAudioManager : AudioManager.Instance;
+            HandleAudioMuteChanged(am != null && am.IsMuted);
+            if (pixelateToggle != null)
+                HandlePixelModeChanged(pixelateToggle.IsPixelMode);
+            else
+                HandlePixelModeChanged(false);
+
+            // Active dynamic panels
+            if (playerInteractor != null)
+                HandleInteractTargetChanged(playerInteractor.CurrentTarget);
+            if (gameManager != null)
+            {
+                HandleObjectiveChanged(gameManager.CurrentObjectiveText);
+                if (gameManager.State == GameState.Victory)
+                    PopulateEndScreen(true);
+                else if (gameManager.State == GameState.Defeat)
+                    PopulateEndScreen(false);
+            }
+
+            RefreshInventoryPanel();
+            RefreshKutShrineModal();
+        }
+
         private void BuildActiveSkillHudSlot()
         {
             if (hudPanel == null || _skillHudRoot != null)
@@ -913,7 +1317,7 @@ namespace IssizOrman.UI
                 new Vector2(0f, -38f)
             );
 
-            CreateTextObject(
+            _shrineTitleText = CreateTextObject(
                 cardRoot.transform,
                 "ShrineTitle",
                 "KUT SUNAĞI",
@@ -1006,7 +1410,7 @@ namespace IssizOrman.UI
                     new Vector2(0f, -36f)
                 );
 
-                CreateTextObject(
+                Text cardTitleText = CreateTextObject(
                     cardGo.transform,
                     "CardTitle",
                     def.Title,
@@ -1021,7 +1425,7 @@ namespace IssizOrman.UI
                     addShadow: true
                 );
 
-                CreateTextObject(
+                Text cardTagText = CreateTextObject(
                     cardGo.transform,
                     "CardTag",
                     def.CategoryTag,
@@ -1076,6 +1480,9 @@ namespace IssizOrman.UI
                     Group = cg,
                     FrameImage = frameImg,
                     IconImage = iconImg,
+                    TitleText = cardTitleText,
+                    TagText = cardTagText,
+                    DescText = descText,
                     ActionButton = chooseBtn,
                     ButtonImage = chooseBtn.image,
                     ButtonLabel = btnLabel
@@ -1109,7 +1516,7 @@ namespace IssizOrman.UI
                 new Vector2(-248f, -124f)
             );
 
-            CreateTextObject(
+            _exchangeHeaderText = CreateTextObject(
                 cardRoot.transform,
                 "ExchangeHeader",
                 "ÇAKAL DİŞİ TAKASI",
@@ -1193,7 +1600,7 @@ namespace IssizOrman.UI
                     new Vector2(34f, 0f)
                 );
 
-                CreateTextObject(
+                Text exTitleText = CreateTextObject(
                     btnGo.transform,
                     "ExchangeTitle",
                     def.Title,
@@ -1223,7 +1630,7 @@ namespace IssizOrman.UI
                     addShadow: false
                 );
 
-                CreateTextObject(
+                Text summaryText = CreateTextObject(
                     btnGo.transform,
                     "ExchangeSummary",
                     def.EffectSummary,
@@ -1246,7 +1653,9 @@ namespace IssizOrman.UI
                     Type = exType,
                     Group = cg,
                     Button = btn,
-                    CostText = costText
+                    TitleText = exTitleText,
+                    CostText = costText,
+                    SummaryText = summaryText
                 });
             }
 
@@ -1263,7 +1672,7 @@ namespace IssizOrman.UI
                 new Vector2(0.5f, 0f),
                 new Vector2(256f, 48f),
                 new Vector2(0f, 42f),
-                out _
+                out _shrineCloseLabel
             );
 
             _kutShrineModalPanel.SetActive(false);
@@ -1343,6 +1752,7 @@ namespace IssizOrman.UI
             if (_kutShrineModalPanel == null)
                 return;
 
+            bool en = LocalizationService.IsEnglish;
             bool blessingClaimed = (_activeShrine != null && _activeShrine.BlessingClaimed)
                 || (playerCombat != null && playerCombat.ActiveKutBlessing != KutBlessingType.None);
             KutBlessingType claimedType = _activeShrine != null && _activeShrine.ClaimedBlessing != KutBlessingType.None
@@ -1354,19 +1764,28 @@ namespace IssizOrman.UI
                 if (blessingClaimed && claimedType != KutBlessingType.None)
                 {
                     KutBlessingDefinition def = KutBlessingCatalog.GetBlessing(claimedType);
-                    _shrineSubtitleText.text = $"Aktif Kut Lütfu: {def.Title}  ·  Çakal Dişlerini dilediğince takas edebilirsin";
+                    _shrineSubtitleText.text = en
+                        ? $"Active Kut Blessing: {def.Title}  ·  Exchange Jackal Fangs freely"
+                        : $"Aktif Kut Lütfu: {def.Title}  ·  Çakal Dişlerini dilediğince takas edebilirsin";
                 }
                 else
                 {
-                    _shrineSubtitleText.text = "Koşun için bir Kut Lütfu seç veya Çakal Dişlerini takas et";
+                    _shrineSubtitleText.text = en
+                        ? "Choose one Kut Blessing for this run or exchange Jackal Fangs"
+                        : "Koşun için bir Kut Lütfu seç veya Çakal Dişlerini takas et";
                 }
             }
 
             for (int i = 0; i < _blessingCards.Count; i++)
             {
                 BlessingCardWidgets card = _blessingCards[i];
+                KutBlessingDefinition cardDef = KutBlessingCatalog.GetBlessing(card.Type);
                 bool isChosen = blessingClaimed && claimedType == card.Type;
                 bool isLocked = blessingClaimed && !isChosen;
+
+                if (card.TitleText != null) card.TitleText.text = cardDef.Title;
+                if (card.TagText != null) card.TagText.text = cardDef.CategoryTag;
+                if (card.DescText != null) card.DescText.text = cardDef.Description;
 
                 if (card.Group != null)
                 {
@@ -1396,17 +1815,17 @@ namespace IssizOrman.UI
                 {
                     if (isChosen)
                     {
-                        card.ButtonLabel.text = "KUŞANILDI";
+                        card.ButtonLabel.text = en ? "CLAIMED" : "KUŞANILDI";
                         card.ButtonLabel.color = DefaultRuneColor;
                     }
                     else if (isLocked)
                     {
-                        card.ButtonLabel.text = "KİLİTLİ";
+                        card.ButtonLabel.text = en ? "LOCKED" : "KİLİTLİ";
                         card.ButtonLabel.color = MutedTextColor;
                     }
                     else
                     {
-                        card.ButtonLabel.text = "LÜTFU SEÇ";
+                        card.ButtonLabel.text = en ? "CLAIM" : "LÜTFU SEÇ";
                         card.ButtonLabel.color = BoneTextColor;
                     }
                 }
@@ -1415,15 +1834,19 @@ namespace IssizOrman.UI
             int fangs = playerInventory != null ? playerInventory.FangCount : 0;
             if (_shrineFangCountText != null)
             {
-                _shrineFangCountText.text = $"Mevcut Diş: {fangs}";
+                _shrineFangCountText.text = en ? $"Fangs Held: {fangs}" : $"Mevcut Diş: {fangs}";
                 _shrineFangCountText.color = fangs > 0 ? VictoryTitleColor : MutedTextColor;
             }
 
             for (int i = 0; i < _exchangeCards.Count; i++)
             {
                 ExchangeCardWidgets ex = _exchangeCards[i];
-                int cost = KutBlessingCatalog.GetExchangeCost(ex.Type);
+                FangExchangeDefinition exDef = KutBlessingCatalog.GetExchange(ex.Type);
+                int cost = exDef.FangCost;
                 bool affordable = fangs >= cost;
+
+                if (ex.TitleText != null) ex.TitleText.text = exDef.Title;
+                if (ex.SummaryText != null) ex.SummaryText.text = exDef.EffectSummary;
 
                 if (ex.Button != null)
                 {
@@ -1437,9 +1860,18 @@ namespace IssizOrman.UI
 
                 if (ex.CostText != null)
                 {
-                    ex.CostText.text = affordable
-                        ? $"{cost} Çakal Dişi"
-                        : $"{cost} Çakal Dişi (Yetersiz)";
+                    if (en)
+                    {
+                        ex.CostText.text = affordable
+                            ? $"{cost} Jackal Fangs"
+                            : $"{cost} Jackal Fangs (Insufficient)";
+                    }
+                    else
+                    {
+                        ex.CostText.text = affordable
+                            ? $"{cost} Çakal Dişi"
+                            : $"{cost} Çakal Dişi (Yetersiz)";
+                    }
                     ex.CostText.color = affordable ? VictoryTitleColor : UnaffordableCostColor;
                 }
             }
@@ -1503,6 +1935,7 @@ namespace IssizOrman.UI
 
             AudioManager am = _boundAudioManager != null ? _boundAudioManager : AudioManager.Instance;
             HandleAudioMuteChanged(am != null && am.IsMuted);
+            RefreshLocalizedStaticTexts();
         }
 
         // =====================================================================
@@ -1534,7 +1967,11 @@ namespace IssizOrman.UI
             SetActiveSafe(pausePanel, newState == GameState.Paused);
             SetActiveSafe(endScreenPanel, newState == GameState.Victory || newState == GameState.Defeat);
 
-            if (newState == GameState.InventoryOpen)
+            if (newState == GameState.MainMenu || newState == GameState.Paused)
+            {
+                RefreshLocalizedStaticTexts();
+            }
+            else if (newState == GameState.InventoryOpen)
             {
                 RefreshInventoryPanel();
             }
@@ -1660,6 +2097,31 @@ namespace IssizOrman.UI
             }
         }
 
+        private void HandleLanguageChanged(GameLanguage _)
+        {
+            RefreshLocalizedStaticTexts();
+        }
+
+        private void HandleSaveChanged(GameSaveData _)
+        {
+            RefreshLocalizedStaticTexts();
+        }
+
+        private void HandleSaveApplied(GameSaveData _)
+        {
+            RefreshAllUI();
+        }
+
+        private void HandleWeaponEquipped(WeaponDefinition _)
+        {
+            RefreshInventoryPanel();
+        }
+
+        private void HandleOffHandEquipped(OffHandDefinition _)
+        {
+            RefreshInventoryPanel();
+        }
+
         private void HandleInteractTargetChanged(IInteractable target)
         {
             bool canShow = !_isKutShrineModalOpen
@@ -1672,7 +2134,7 @@ namespace IssizOrman.UI
             if (canShow && interactPromptText != null)
             {
                 interactPromptText.text = string.IsNullOrEmpty(target.InteractPrompt)
-                    ? "[E] Etkileşim"
+                    ? LocalizationService.Pick("[E] Etkileşim", "[E] Interact")
                     : target.InteractPrompt;
             }
         }
@@ -1795,9 +2257,10 @@ namespace IssizOrman.UI
         {
             if (objectiveText != null)
             {
+                string fallback = LocalizationService.Pick("Orman patikasını takip et", "Follow the forest path");
                 if (string.IsNullOrWhiteSpace(objective))
                 {
-                    objectiveText.text = "Orman patikasını takip et";
+                    objectiveText.text = fallback;
                 }
                 else
                 {
@@ -1808,7 +2271,7 @@ namespace IssizOrman.UI
                     }
 
                     objectiveText.text = string.IsNullOrWhiteSpace(cleaned)
-                        ? "Orman patikasını takip et"
+                        ? fallback
                         : cleaned;
                 }
             }
@@ -1830,11 +2293,14 @@ namespace IssizOrman.UI
 
         private void HandlePixelModeChanged(bool isPixelMode)
         {
+            bool en = LocalizationService.IsEnglish;
             if (pixelModeBadgeText != null)
             {
                 pixelModeBadgeText.gameObject.SetActive(showPixelModeBadgeInHud);
                 pixelModeBadgeText.text = showPixelModeBadgeInHud
-                    ? (isPixelMode ? "[F2] Görünüm: 3D-Pixel" : "[F2] Görünüm: 3D Low-Poly")
+                    ? (isPixelMode
+                        ? (en ? "[F2] View: 3D-Pixel" : "[F2] Görünüm: 3D-Pixel")
+                        : (en ? "[F2] View: 3D Low-Poly" : "[F2] Görünüm: 3D Low-Poly"))
                     : string.Empty;
             }
 
@@ -1844,15 +2310,18 @@ namespace IssizOrman.UI
                 if (btnLabel != null)
                 {
                     btnLabel.text = isPixelMode
-                        ? "GÖRÜNÜM: 3D-PİXEL [F2]"
-                        : "GÖRÜNÜM: LOW-POLY [F2]";
+                        ? (en ? "VIEW: 3D-PIXEL [F2]" : "GÖRÜNÜM: 3D-PİXEL [F2]")
+                        : (en ? "VIEW: LOW-POLY [F2]" : "GÖRÜNÜM: LOW-POLY [F2]");
                 }
             }
         }
 
         private void HandleAudioMuteChanged(bool isMuted)
         {
-            string label = isMuted ? "SES: KAPALI" : "SES: AÇIK";
+            bool en = LocalizationService.IsEnglish;
+            string label = en
+                ? (isMuted ? "SOUND: OFF" : "SOUND: ON")
+                : (isMuted ? "SES: KAPALI" : "SES: AÇIK");
 
             if (muteAudioLabel != null)
             {
@@ -1906,6 +2375,7 @@ namespace IssizOrman.UI
 
         private void RefreshInventoryPanel()
         {
+            bool en = LocalizationService.IsEnglish;
             int potions = playerInventory != null ? playerInventory.PotionCount : 0;
             int fangs = playerInventory != null ? playerInventory.FangCount : 0;
             bool hasRelic = (playerInventory != null && playerInventory.HasRelic)
@@ -1933,7 +2403,9 @@ namespace IssizOrman.UI
 
             if (invRelicStatusText != null)
             {
-                invRelicStatusText.text = hasRelic ? "Alındı" : "Kayıp";
+                invRelicStatusText.text = hasRelic
+                    ? (en ? "Claimed" : "Alındı")
+                    : (en ? "Lost" : "Kayıp");
                 invRelicStatusText.color = hasRelic ? ActiveRelicTextColor : MutedRelicTextColor;
             }
 
@@ -1947,45 +2419,66 @@ namespace IssizOrman.UI
                 return;
             }
 
-            if (playerInventory == null || playerInventory.ItemCounts == null || playerInventory.ItemCounts.Count == 0)
-            {
-                inventoryListText.text = "Çantan boş — orman patikasında ganimet ve şifa iksiri ara.";
-                return;
-            }
-
             StringBuilder sb = new StringBuilder();
-            bool anyEntry = false;
-
-            foreach (KeyValuePair<LootItemSO, int> entry in playerInventory.ItemCounts)
+            if (playerCombat != null)
             {
-                if (entry.Key == null || entry.Value <= 0)
+                string weaponName = playerCombat.EquippedWeapon != null
+                    ? playerCombat.EquippedWeapon.GetLocalizedName(en)
+                    : (en ? "Unarmed" : "Silahsız");
+                string offHandName = playerCombat.EquippedOffHand != null
+                    ? playerCombat.EquippedOffHand.GetLocalizedName(en)
+                    : (en ? "None" : "Yok");
+
+                sb.AppendLine(en
+                    ? $"Weapon: {weaponName}   ·   Off-Hand: {offHandName}"
+                    : $"Silah: {weaponName}   ·   Sol El: {offHandName}");
+            }
+
+            if (gameManager != null)
+            {
+                sb.AppendLine(en
+                    ? $"Inscriptions Read: {gameManager.LoreSignsReadCount} / {Mathf.Max(1, gameManager.TotalLoreSigns)}"
+                    : $"Okunan Yazıtlar: {gameManager.LoreSignsReadCount} / {Mathf.Max(1, gameManager.TotalLoreSigns)}");
+                sb.AppendLine();
+            }
+
+            bool anyEntry = false;
+            if (playerInventory != null && playerInventory.ItemCounts != null && playerInventory.ItemCounts.Count > 0)
+            {
+                foreach (KeyValuePair<LootItemSO, int> entry in playerInventory.ItemCounts)
                 {
-                    continue;
-                }
+                    if (entry.Key == null || entry.Value <= 0)
+                    {
+                        continue;
+                    }
 
-                if (anyEntry)
-                {
-                    sb.Append("  •  ");
-                }
+                    if (anyEntry)
+                    {
+                        sb.Append("  •  ");
+                    }
 
-                anyEntry = true;
-                string itemName = string.IsNullOrWhiteSpace(entry.Key.displayName)
-                    ? entry.Key.itemType.ToString()
-                    : entry.Key.displayName;
+                    anyEntry = true;
+                    string itemName = GameManager.GetLocalizedLootName(entry.Key);
 
-                sb.Append(itemName);
-                sb.Append(" x");
-                sb.Append(entry.Value);
+                    sb.Append(itemName);
+                    sb.Append(" x");
+                    sb.Append(entry.Value);
 
-                if (entry.Key.itemType == LootItemType.HealingPotion && entry.Key.healAmount > 0)
-                {
-                    sb.Append($" (+{entry.Key.healAmount} Can)");
+                    if (entry.Key.itemType == LootItemType.HealingPotion && entry.Key.healAmount > 0)
+                    {
+                        sb.Append(en ? $" (+{entry.Key.healAmount} HP)" : $" (+{entry.Key.healAmount} Can)");
+                    }
                 }
             }
 
-            inventoryListText.text = anyEntry
-                ? sb.ToString()
-                : "Çantan boş — orman patikasında ganimet ve şifa iksiri ara.";
+            if (!anyEntry)
+            {
+                sb.Append(en
+                    ? "Satchel is empty — search the forest path for loot and healing potions."
+                    : "Çantan boş — orman patikasında ganimet ve şifa iksiri ara.");
+            }
+
+            inventoryListText.text = sb.ToString();
         }
 
         private void UpdateUsePotionButtonState()
@@ -2002,6 +2495,8 @@ namespace IssizOrman.UI
 
         private void PopulateEndScreen(bool victory)
         {
+            bool en = LocalizationService.IsEnglish;
+
             if (endEmblemIcon != null)
             {
                 Sprite targetSprite = victory ? victoryEmblemSprite : defeatEmblemSprite;
@@ -2019,16 +2514,20 @@ namespace IssizOrman.UI
             if (endTitleText != null)
             {
                 endTitleText.text = victory
-                    ? "KADİM SUNAK UYANDI"
-                    : "KARANLIĞA DÜŞTÜN";
+                    ? (en ? "THE ANCIENT ALTAR AWAKENS" : "KADİM SUNAK UYANDI")
+                    : (en ? "FALLEN TO DARKNESS" : "KARANLIĞA DÜŞTÜN");
                 endTitleText.color = victory ? VictoryTitleColor : DefeatTitleColor;
             }
 
             if (endSubtitleText != null)
             {
                 endSubtitleText.text = victory
-                    ? "Kara Çakal alt edildi. Issız Orman'ın sisi dağılıyor."
-                    : "Orman sessizliğe gömüldü… Ama demir yeniden dövülebilir.";
+                    ? (en
+                        ? "The Black Jackal is defeated. The mist of Issız Orman lifts."
+                        : "Kara Çakal alt edildi. Issız Orman'ın sisi dağılıyor.")
+                    : (en
+                        ? "The forest falls silent… Yet iron can always be forged anew."
+                        : "Orman sessizliğe gömüldü… Ama demir yeniden dövülebilir.");
             }
 
             if (endStatsText != null)
@@ -2051,12 +2550,24 @@ namespace IssizOrman.UI
                 string blessingName = KutBlessingCatalog.GetBlessing(chosenBlessing).Title;
 
                 StringBuilder sb = new StringBuilder();
-                sb.AppendLine($"Geçen Süre:  {minutes:00}:{seconds:00}");
-                sb.AppendLine($"Alt Edilen Çakal:  {jackals}  ·  Alfa: {(alphaDefeated ? "Yenildi" : "Hayatta")}");
-                sb.AppendLine($"Seçilen Kut:  {blessingName}");
-                sb.AppendLine($"Çakal Dişi:  {fangs}  (Takas Edilen: {fangsSpent})");
-                sb.AppendLine($"Okunan Yazıt:  {loreRead} / {loreTotal}");
-                sb.Append($"Kutlu Damga:  {(hasRelic ? "Alındı" : "Kayıp")}");
+                if (en)
+                {
+                    sb.AppendLine($"Elapsed Time:  {minutes:00}:{seconds:00}");
+                    sb.AppendLine($"Beasts Defeated:  {jackals}  ·  Alpha: {(alphaDefeated ? "Slain" : "Alive")}");
+                    sb.AppendLine($"Kut Blessing:  {blessingName}");
+                    sb.AppendLine($"Jackal Fangs:  {fangs}  (Exchanged: {fangsSpent})");
+                    sb.AppendLine($"Inscriptions Read:  {loreRead} / {loreTotal}");
+                    sb.Append($"Sacred Seal:  {(hasRelic ? "Claimed" : "Lost")}");
+                }
+                else
+                {
+                    sb.AppendLine($"Geçen Süre:  {minutes:00}:{seconds:00}");
+                    sb.AppendLine($"Alt Edilen Çakal:  {jackals}  ·  Alfa: {(alphaDefeated ? "Yenildi" : "Hayatta")}");
+                    sb.AppendLine($"Seçilen Kut:  {blessingName}");
+                    sb.AppendLine($"Çakal Dişi:  {fangs}  (Takas Edilen: {fangsSpent})");
+                    sb.AppendLine($"Okunan Yazıt:  {loreRead} / {loreTotal}");
+                    sb.Append($"Kutlu Damga:  {(hasRelic ? "Alındı" : "Kayıp")}");
+                }
 
                 endStatsText.text = sb.ToString();
             }
@@ -2139,10 +2650,44 @@ namespace IssizOrman.UI
             CloseKutShrineModal();
         }
 
+        private void OnContinueClicked()
+        {
+            AudioManager.Instance?.PlayUIClick();
+            gameManager?.ContinueFromSave();
+        }
+
         private void OnStartClicked()
         {
             AudioManager.Instance?.PlayUIClick();
-            gameManager?.StartGame();
+            SaveManager sm = _boundSaveManager != null ? _boundSaveManager : SaveManager.Instance;
+            if (sm != null && sm.HasSaveForActiveScene())
+            {
+                gameManager?.StartNewGame();
+            }
+            else
+            {
+                gameManager?.StartGame();
+            }
+        }
+
+        private void OnToggleLanguageClicked()
+        {
+            AudioManager.Instance?.PlayUIClick();
+            LocalizationService.ToggleLanguage();
+        }
+
+        private void OnManualSaveClicked()
+        {
+            AudioManager.Instance?.PlayUIClick();
+            SaveManager sm = _boundSaveManager != null ? _boundSaveManager : SaveManager.EnsureInstance();
+            if (sm != null)
+            {
+                bool saved = sm.SaveGame(showToast: true);
+                if (saved && _pauseSaveLabel != null)
+                {
+                    _pauseSaveLabel.text = LocalizationService.IsEnglish ? "SAVED ✓" : "KAYDEDİLDİ ✓";
+                }
+            }
         }
 
         private void OnQuitClicked()
@@ -2440,6 +2985,73 @@ namespace IssizOrman.UI
             {
                 target.SetActive(active);
             }
+        }
+
+        private static void SetButtonLabel(Button btn, string text)
+        {
+            if (btn == null)
+                return;
+
+            Text lbl = btn.GetComponentInChildren<Text>(true);
+            if (lbl != null)
+                lbl.text = text;
+        }
+
+        private static void SetButtonFontSize(Button btn, int size)
+        {
+            if (btn == null)
+                return;
+
+            Text lbl = btn.GetComponentInChildren<Text>(true);
+            if (lbl != null)
+                lbl.fontSize = size;
+        }
+
+        private static void ApplyButtonSprite(Button btn, Sprite sprite)
+        {
+            if (btn == null || btn.image == null || sprite == null)
+                return;
+
+            btn.image.sprite = sprite;
+            btn.image.type = sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+        }
+
+        private static void PositionButton(Button btn, Vector2 anchor, Vector2 anchoredPos, Vector2 sizeDelta)
+        {
+            if (btn == null || !(btn.transform is RectTransform rt))
+                return;
+
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = sizeDelta;
+        }
+
+        private static void SetAnchorRange(Transform tf, Vector2 anchorMin, Vector2 anchorMax)
+        {
+            if (tf == null || !(tf is RectTransform rt))
+                return;
+
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private static Transform FindDeepChild(Transform parent, string name)
+        {
+            if (parent == null || string.IsNullOrEmpty(name))
+                return null;
+
+            Transform[] all = parent.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].name == name)
+                    return all[i];
+            }
+
+            return null;
         }
     }
 }

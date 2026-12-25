@@ -22,6 +22,8 @@ namespace IssizOrman.Player
 
         private HealthComponent _health;
         private LootItemSO _runtimeFallbackPotion;
+        private LootItemSO _runtimeFallbackFang;
+        private LootItemSO _runtimeFallbackRelic;
         private bool _subscribedToGameManager;
 
         public IReadOnlyDictionary<LootItemSO, int> ItemCounts => _itemCounts;
@@ -66,6 +68,18 @@ namespace IssizOrman.Player
             {
                 Destroy(_runtimeFallbackPotion);
                 _runtimeFallbackPotion = null;
+            }
+
+            if (_runtimeFallbackFang != null)
+            {
+                Destroy(_runtimeFallbackFang);
+                _runtimeFallbackFang = null;
+            }
+
+            if (_runtimeFallbackRelic != null)
+            {
+                Destroy(_runtimeFallbackRelic);
+                _runtimeFallbackRelic = null;
             }
         }
 
@@ -174,6 +188,38 @@ namespace IssizOrman.Player
         }
 
         /// <summary>
+        /// Restores saved inventory counts cleanly after loading a JSON save snapshot.
+        /// </summary>
+        public void RestoreFromSave(int potions, int fangs, int spentFangs, bool hasRelic)
+        {
+            _itemCounts.Clear();
+            TotalFangsSpent = Mathf.Max(0, spentFangs);
+
+            if (potions > 0)
+            {
+                LootItemSO potion = ResolvePotionTemplate();
+                if (potion != null)
+                    _itemCounts[potion] = potions;
+            }
+
+            if (fangs > 0)
+            {
+                LootItemSO fang = ResolveFangTemplate();
+                if (fang != null)
+                    _itemCounts[fang] = fangs;
+            }
+
+            if (hasRelic)
+            {
+                LootItemSO relic = ResolveRelicTemplate();
+                if (relic != null)
+                    _itemCounts[relic] = 1;
+            }
+
+            OnInventoryChanged?.Invoke();
+        }
+
+        /// <summary>
         /// Attempts to drink one Healing Potion to restore health.
         /// Returns true if a potion was consumed and healed the player.
         /// </summary>
@@ -188,13 +234,13 @@ namespace IssizOrman.Player
             LootItemSO potion = FindFirstItemOfType(LootItemType.HealingPotion);
             if (potion == null)
             {
-                GameManager.Instance?.ShowToast("Şifa iksirin yok!");
+                GameManager.Instance?.ShowToast(LocalizationService.Pick("Şifa iksirin yok!", "No healing potions left!"));
                 return false;
             }
 
             if (_health.CurrentHealth >= _health.MaxHealth)
             {
-                GameManager.Instance?.ShowToast("Canın zaten dolu!");
+                GameManager.Instance?.ShowToast(LocalizationService.Pick("Canın zaten dolu!", "Health is already full!"));
                 return false;
             }
 
@@ -208,7 +254,9 @@ namespace IssizOrman.Player
             _health.Heal(healAmount);
 
             AudioManager.Instance?.PlayPotionDrink();
-            GameManager.Instance?.ShowToast($"Şifa İksiri içildi (+{healAmount} Can)");
+            GameManager.Instance?.ShowToast(LocalizationService.Pick(
+                $"Şifa İksiri içildi (+{healAmount} Can)",
+                $"Drank Healing Potion (+{healAmount} HP)"));
             OnInventoryChanged?.Invoke();
             return true;
         }
@@ -243,6 +291,46 @@ namespace IssizOrman.Player
             }
 
             return _runtimeFallbackPotion;
+        }
+
+        private LootItemSO ResolveFangTemplate()
+        {
+            LootItemSO existing = FindFirstItemOfType(LootItemType.JackalFang);
+            if (existing != null)
+                return existing;
+
+            if (_runtimeFallbackFang == null)
+            {
+                _runtimeFallbackFang = ScriptableObject.CreateInstance<LootItemSO>();
+                _runtimeFallbackFang.name = "Item_JackalFang_Runtime";
+                _runtimeFallbackFang.itemId = "jackal_fang";
+                _runtimeFallbackFang.displayName = "Çakal Dişi";
+                _runtimeFallbackFang.description = "Kut Sunağı'nda takas edilebilen çakal dişi.";
+                _runtimeFallbackFang.itemType = LootItemType.JackalFang;
+                _runtimeFallbackFang.tintColor = new Color(0.88f, 0.84f, 0.72f, 1f);
+            }
+
+            return _runtimeFallbackFang;
+        }
+
+        private LootItemSO ResolveRelicTemplate()
+        {
+            LootItemSO existing = FindFirstItemOfType(LootItemType.SacredRelic);
+            if (existing != null)
+                return existing;
+
+            if (_runtimeFallbackRelic == null)
+            {
+                _runtimeFallbackRelic = ScriptableObject.CreateInstance<LootItemSO>();
+                _runtimeFallbackRelic.name = "Item_SacredRelic_Runtime";
+                _runtimeFallbackRelic.itemId = "sacred_relic";
+                _runtimeFallbackRelic.displayName = "Kutlu Damga";
+                _runtimeFallbackRelic.description = "Kadim Sunağı uyandıran kutlu mühür.";
+                _runtimeFallbackRelic.itemType = LootItemType.SacredRelic;
+                _runtimeFallbackRelic.tintColor = new Color(0.85f, 0.62f, 0.25f, 1f);
+            }
+
+            return _runtimeFallbackRelic;
         }
 
         private void TrySubscribeGameManager()
