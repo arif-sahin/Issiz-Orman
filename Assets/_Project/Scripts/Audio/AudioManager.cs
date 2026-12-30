@@ -16,9 +16,9 @@ namespace IssizOrman.Audio
         [SerializeField] private AudioMixerGroup sfxMixerGroup;
 
         [Header("Volumes & Crossfade")]
-        [Range(0f, 1f)] [SerializeField] private float ambientVolume = 0.28f;
-        [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.42f;
-        [Range(0f, 1f)] [SerializeField] private float sfxVolume = 0.85f;
+        [Range(0f, 1f)] [SerializeField] private float ambientVolume = 0.24f;
+        [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.36f;
+        [Range(0f, 1f)] [SerializeField] private float sfxVolume = 0.80f;
         [SerializeField] private float musicCrossfadeDuration = 1.2f;
         [SerializeField] private int sfxPoolSize = 12;
 
@@ -83,10 +83,22 @@ namespace IssizOrman.Audio
         public AudioMixerGroup SfxMixerGroup => sfxMixerGroup;
 
         public bool IsMuted => _isMuted;
+        public float MusicUserVolume => _musicUserVolume;
+        public float SfxUserVolume => _sfxUserVolume;
         public event Action<bool> OnMuteChanged;
+        public event Action<float, float> OnUserVolumesChanged;
+
+        private const string PrefKeyMusicVol = "IssizOrman_MusicUserVolume";
+        private const string PrefKeySfxVol = "IssizOrman_SfxUserVolume";
 
         private static bool _persistedMuted;
+        private static bool _userVolLoaded;
+        private static float _persistedMusicVol = 1f;
+        private static float _persistedSfxVol = 1f;
+
         private bool _isMuted;
+        private float _musicUserVolume = 1f;
+        private float _sfxUserVolume = 1f;
 
         private AudioSource _ambientSource;
         private AudioSource _musicExploreSource;
@@ -97,9 +109,6 @@ namespace IssizOrman.Audio
         private int _nextPoolIndex;
 
         private int _lastHeroWhooshClipIdx = -1;
-        private int _lastHeroEdgeClipIdx = -1;
-        private int _lastHeroShimmerClipIdx = -1;
-        private int _lastHeroBiteClipIdx = -1;
         private int _lastHeroThumpClipIdx = -1;
         private int _lastHeroResonanceClipIdx = -1;
         private float _lastFinisherResonanceTime = -10f;
@@ -141,10 +150,15 @@ namespace IssizOrman.Audio
         private float _bossWeight;
         private float _ambientWeight = 0.85f;
         private float _lastRuneDecodeTickTime = -10f;
+        private float _lastUiHoverTime = -10f;
 
         private AudioClip[] _weaponEquipClips;
         private AudioClip[] _runeChimeClips;
+        private AudioClip[] _runeTickClips;
         private AudioClip[] _stoneRumbleClips;
+        private AudioClip[] _kutSkillClips;
+        private AudioClip[] _memoryAwakeningClips;
+        private AudioClip[] _uiHoverClips;
 
         public int LoadedRealCc0ClipCount { get; private set; }
 
@@ -162,6 +176,14 @@ namespace IssizOrman.Audio
 
             Instance = this;
             _isMuted = _persistedMuted;
+            if (!_userVolLoaded)
+            {
+                _persistedMusicVol = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeyMusicVol, 1f));
+                _persistedSfxVol = Mathf.Clamp01(PlayerPrefs.GetFloat(PrefKeySfxVol, 1f));
+                _userVolLoaded = true;
+            }
+            _musicUserVolume = _persistedMusicVol;
+            _sfxUserVolume = _persistedSfxVol;
             AudioListener.volume = _isMuted ? 0f : 1f;
 
             EnsureAudioSources();
@@ -215,6 +237,62 @@ namespace IssizOrman.Audio
             _persistedMuted = muted;
             AudioListener.volume = _isMuted ? 0f : 1f;
             OnMuteChanged?.Invoke(_isMuted);
+        }
+
+        /// <summary>
+        /// Sets user-adjustable music volume slider (0..1), persisted via PlayerPrefs.
+        /// </summary>
+        public void SetMusicUserVolume(float normalized)
+        {
+            float clamped = Mathf.Clamp01(normalized);
+            if (Mathf.Abs(_musicUserVolume - clamped) < 0.0005f)
+                return;
+
+            _musicUserVolume = clamped;
+            _persistedMusicVol = clamped;
+            PlayerPrefs.SetFloat(PrefKeyMusicVol, clamped);
+            PlayerPrefs.Save();
+
+            if (_isMuted && clamped > 0.01f)
+                SetMuted(false);
+
+            ApplyLiveChannelVolumes();
+            OnUserVolumesChanged?.Invoke(_musicUserVolume, _sfxUserVolume);
+        }
+
+        /// <summary>
+        /// Sets user-adjustable SFX & ambient volume slider (0..1), persisted via PlayerPrefs.
+        /// </summary>
+        public void SetSfxUserVolume(float normalized)
+        {
+            float clamped = Mathf.Clamp01(normalized);
+            if (Mathf.Abs(_sfxUserVolume - clamped) < 0.0005f)
+                return;
+
+            _sfxUserVolume = clamped;
+            _persistedSfxVol = clamped;
+            PlayerPrefs.SetFloat(PrefKeySfxVol, clamped);
+            PlayerPrefs.Save();
+
+            if (_isMuted && clamped > 0.01f)
+                SetMuted(false);
+
+            ApplyLiveChannelVolumes();
+            OnUserVolumesChanged?.Invoke(_musicUserVolume, _sfxUserVolume);
+        }
+
+        private float EffectiveSfxVolume => Mathf.Clamp01(sfxVolume * _sfxUserVolume);
+
+        private void ApplyLiveChannelVolumes()
+        {
+            if (_ambientSource != null)
+                _ambientSource.volume = ambientVolume * _ambientWeight * _sfxUserVolume;
+            if (_musicExploreSource != null)
+                _musicExploreSource.volume = musicVolume * _exploreWeight * _musicUserVolume;
+            if (_musicCombatSource != null)
+                _musicCombatSource.volume = musicVolume * _combatWeight * _musicUserVolume;
+            if (_musicBossSource != null)
+                _musicBossSource.volume = musicVolume * _bossWeight * _musicUserVolume;
         }
 
         // =====================================================================
@@ -338,25 +416,7 @@ namespace IssizOrman.Audio
             _bossWeight = Mathf.MoveTowards(_bossWeight, targetBoss, step);
             _ambientWeight = Mathf.MoveTowards(_ambientWeight, targetAmbient, step);
 
-            if (_ambientSource != null)
-            {
-                _ambientSource.volume = ambientVolume * _ambientWeight;
-            }
-
-            if (_musicExploreSource != null)
-            {
-                _musicExploreSource.volume = musicVolume * _exploreWeight;
-            }
-
-            if (_musicCombatSource != null)
-            {
-                _musicCombatSource.volume = musicVolume * _combatWeight;
-            }
-
-            if (_musicBossSource != null)
-            {
-                _musicBossSource.volume = musicVolume * _bossWeight;
-            }
+            ApplyLiveChannelVolumes();
         }
 
         private void EnsureAudioSources()
@@ -439,7 +499,7 @@ namespace IssizOrman.Audio
             if (_ambientSource != null && ambientForestLoop != null)
             {
                 _ambientSource.clip = ambientForestLoop;
-                _ambientSource.volume = ambientVolume * _ambientWeight;
+                _ambientSource.volume = ambientVolume * _ambientWeight * _sfxUserVolume;
                 if (!_ambientSource.isPlaying)
                 {
                     _ambientSource.Play();
@@ -448,7 +508,7 @@ namespace IssizOrman.Audio
 
             // Start all 3 adaptive music stems on the exact same DSP timestamp so rhythms stay phase-locked
             double startDsp = AudioSettings.dspTime + 0.05;
-            StartScheduledLoop(_musicExploreSource, musicExploreClip, musicVolume * _exploreWeight, startDsp);
+            StartScheduledLoop(_musicExploreSource, musicExploreClip, musicVolume * _exploreWeight * _musicUserVolume, startDsp);
             StartScheduledLoop(_musicCombatSource, musicCombatClip, 0f, startDsp);
             StartScheduledLoop(_musicBossSource, musicBossClip, 0f, startDsp);
         }
@@ -483,34 +543,32 @@ namespace IssizOrman.Audio
             int step = Mathf.Clamp(comboStep, 1, 3);
             AudioClip[] whooshClips = HasAnyClip(greatSwordWhooshClips) ? greatSwordWhooshClips : swordSwingClips;
 
+            // Single clean weighty blade air-cleave per swing (no noisy multi-clip mud or chime spam).
             if (step == 1)
             {
-                // Layer 1 (Step 1): Heavy two-handed air whoosh (~0.96) + thin steel edge whistle
-                PlayOneShotClip(whooshClips, 0.78f, 0.94f, 0.98f, ref _lastHeroWhooshClipIdx);
-                PlayOneShotClip(greatSwordEdgeWhistleClips, 0.42f, 0.94f, 0.99f, ref _lastHeroEdgeClipIdx);
+                PlayOneShotClip(whooshClips, 0.76f, 0.96f, 1.03f, ref _lastHeroWhooshClipIdx);
             }
             else if (step == 2)
             {
-                // Layer 1 (Step 2): Rising momentum reverse slash (~1.12)
-                PlayOneShotClip(whooshClips, 0.84f, 1.10f, 1.15f, ref _lastHeroWhooshClipIdx);
-                PlayOneShotClip(greatSwordEdgeWhistleClips, 0.48f, 1.10f, 1.16f, ref _lastHeroEdgeClipIdx);
+                PlayOneShotClip(whooshClips, 0.80f, 1.06f, 1.13f, ref _lastHeroWhooshClipIdx);
             }
             else
             {
-                // Layer 1 (Step 3 Finisher): Deep heavy Great Sword cleave (~0.76) + crisp metallic shimmer (~1.32)
-                PlayOneShotClip(whooshClips, 0.94f, 0.74f, 0.79f, ref _lastHeroWhooshClipIdx);
-                PlayOneShotClip(greatSwordEdgeWhistleClips, 0.44f, 0.80f, 0.86f, ref _lastHeroEdgeClipIdx);
-                PlayOneShotClip(greatSwordFinisherShimmerClips, 0.44f, 1.29f, 1.35f, ref _lastHeroShimmerClipIdx);
+                PlayOneShotClip(whooshClips, 0.88f, 0.82f, 0.89f, ref _lastHeroWhooshClipIdx);
             }
         }
 
         public void PlayKutSkillSwing()
         {
+            if (HasAnyClip(_kutSkillClips))
+            {
+                PlayRandomClip(_kutSkillClips, 0.88f, 0.96f, 1.04f);
+                return;
+            }
+
             AudioClip[] whooshClips = HasAnyClip(greatSwordWhooshClips) ? greatSwordWhooshClips : swordSwingClips;
-            // Heavy Great Sword rune sweep + crisp steel shimmer + Orhun cast resonance
-            PlayOneShotClip(whooshClips, 0.94f, 0.72f, 0.78f, ref _lastHeroWhooshClipIdx);
-            PlayOneShotClip(greatSwordFinisherShimmerClips, 0.52f, 1.28f, 1.36f, ref _lastHeroShimmerClipIdx);
-            PlayFinisherResonanceInternal(isKutSkill: true, volumeScale: 0.60f);
+            PlayOneShotClip(whooshClips, 0.90f, 0.78f, 0.84f, ref _lastHeroWhooshClipIdx);
+            PlayFinisherResonanceInternal(isKutSkill: true, volumeScale: 0.62f);
         }
 
         public void PlaySwordHit(int comboStep = 1, bool isSkill = false)
@@ -521,70 +579,59 @@ namespace IssizOrman.Audio
         public void PlayHitImpact(int comboStep = 1, bool isKutSkill = false)
         {
             int step = Mathf.Clamp(comboStep, 1, 3);
-            AudioClip[] biteClips = HasAnyClip(greatSwordMetalBiteClips) ? greatSwordMetalBiteClips : swordHitClips;
-            AudioClip[] thumpClips = HasAnyClip(greatSwordFleshThumpClips) ? greatSwordFleshThumpClips : swordHitClips;
+            AudioClip[] impactClips = HasAnyClip(swordHitClips)
+                ? swordHitClips
+                : (HasAnyClip(greatSwordFleshThumpClips) ? greatSwordFleshThumpClips : greatSwordMetalBiteClips);
 
-            // PlayOneShot fires immediately and stays unaffected by Time.timeScale during Hit-Stop (0.05f).
+            // Single crisp, weighty ("tok") kinetic hit — plus deep Orhun drum resonance on combo finisher / Kut skill.
             if (isKutSkill || step >= 3)
             {
-                // Layer 2 (Finisher / Kut Darbesi): Heavy metallic bite + deep flesh/fur thump + shimmer
-                PlayOneShotClip(biteClips, 0.92f, 0.84f, 0.92f, ref _lastHeroBiteClipIdx);
-                PlayOneShotClip(thumpClips, 0.96f, 0.78f, 0.86f, ref _lastHeroThumpClipIdx);
-                PlayOneShotClip(greatSwordFinisherShimmerClips, 0.36f, 1.26f, 1.34f, ref _lastHeroShimmerClipIdx);
-
-                // Layer 3: Deep war-drum / Orhun rune resonance (70-110 Hz, ~0.25s tail)
+                PlayOneShotClip(impactClips, 0.90f, 0.86f, 0.94f, ref _lastHeroThumpClipIdx);
                 PlayFinisherResonance(isKutSkill);
             }
             else if (step == 2)
             {
-                PlayOneShotClip(biteClips, 0.86f, 1.07f, 1.15f, ref _lastHeroBiteClipIdx);
-                PlayOneShotClip(thumpClips, 0.86f, 1.02f, 1.10f, ref _lastHeroThumpClipIdx);
+                PlayOneShotClip(impactClips, 0.84f, 1.03f, 1.10f, ref _lastHeroThumpClipIdx);
             }
             else
             {
-                PlayOneShotClip(biteClips, 0.82f, 0.95f, 1.03f, ref _lastHeroBiteClipIdx);
-                PlayOneShotClip(thumpClips, 0.82f, 0.95f, 1.04f, ref _lastHeroThumpClipIdx);
+                PlayOneShotClip(impactClips, 0.80f, 0.95f, 1.02f, ref _lastHeroThumpClipIdx);
             }
         }
 
         public void PlayFinisherResonance(bool isKutSkill = false)
         {
-            PlayFinisherResonanceInternal(isKutSkill, isKutSkill ? 0.76f : 0.68f);
+            PlayFinisherResonanceInternal(isKutSkill, isKutSkill ? 0.66f : 0.58f);
         }
 
         private void PlayFinisherResonanceInternal(bool isKutSkill, float volumeScale)
         {
             float now = Time.unscaledTime;
-            if (now - _lastFinisherResonanceTime < 0.055f)
+            if (now - _lastFinisherResonanceTime < 0.08f)
             {
                 return;
             }
 
             _lastFinisherResonanceTime = now;
-            float minPitch = isKutSkill ? 0.92f : 0.96f;
-            float maxPitch = isKutSkill ? 0.98f : 1.03f;
+            float minPitch = isKutSkill ? 0.94f : 0.97f;
+            float maxPitch = isKutSkill ? 1.00f : 1.04f;
             PlayOneShotClip(finisherRuneResonanceClips, volumeScale, minPitch, maxPitch, ref _lastHeroResonanceClipIdx);
-
-            if (isKutSkill)
-            {
-                PlayOneShotClip(greatSwordFinisherShimmerClips, 0.28f, 1.30f, 1.36f, ref _lastHeroShimmerClipIdx);
-            }
         }
 
         public void PlayDash()
         {
-            PlayRandomClip(dashClips, 0.68f, 0.95f, 1.08f);
+            PlayRandomClip(dashClips, 0.62f, 0.95f, 1.07f);
         }
 
         public void PlayFootstep()
         {
-            if (Time.unscaledTime - _lastFootstepTime < 0.12f)
+            if (Time.unscaledTime - _lastFootstepTime < 0.14f)
             {
                 return;
             }
 
             _lastFootstepTime = Time.unscaledTime;
-            PlayRandomClip(footstepClips, 0.26f, 0.88f, 1.14f);
+            PlayRandomClip(footstepClips, 0.22f, 0.90f, 1.10f);
         }
 
         public void PlayPlayerHurt()
@@ -860,12 +907,23 @@ namespace IssizOrman.Audio
 
         public void PlayLoreOpen()
         {
-            PlayRandomClip(loreOpenClips, 0.78f, 0.97f, 1.03f);
+            PlayRandomClip(loreOpenClips, 0.58f, 0.96f, 1.03f);
+        }
+
+        public void PlayUIHover()
+        {
+            float now = Time.unscaledTime;
+            if (now - _lastUiHoverTime < 0.055f)
+                return;
+
+            _lastUiHoverTime = now;
+            if (HasAnyClip(_uiHoverClips))
+                PlayRandomClip(_uiHoverClips, 0.28f, 0.97f, 1.04f);
         }
 
         public void PlayUIClick()
         {
-            PlayRandomClip(uiClickClips, 0.56f, 0.95f, 1.06f);
+            PlayRandomClip(uiClickClips, 0.48f, 0.97f, 1.04f);
         }
 
         public void PlayOneShotExternal(AudioClip clip, float volumeScale = 0.85f, float pitch = 1.0f)
@@ -880,7 +938,7 @@ namespace IssizOrman.Audio
 
             source.volume = 1f;
             source.pitch = clampedPitch;
-            source.PlayOneShot(clip, Mathf.Clamp01(volumeScale * sfxVolume));
+            source.PlayOneShot(clip, Mathf.Clamp01(volumeScale * EffectiveSfxVolume));
 
             if (_sfxSourceBusyUntil != null && slot >= 0 && slot < _sfxSourceBusyUntil.Length)
             {
@@ -891,17 +949,15 @@ namespace IssizOrman.Audio
         public void PlayWeaponEquip()
         {
             if (HasAnyClip(_weaponEquipClips))
-                PlayRandomClip(_weaponEquipClips, 0.86f, 0.95f, 1.05f);
+                PlayRandomClip(_weaponEquipClips, 0.78f, 0.96f, 1.04f);
             else
-                PlayRandomClip(swordSwingClips, 0.72f, 1.12f, 1.22f);
+                PlayRandomClip(swordSwingClips, 0.68f, 1.08f, 1.16f);
         }
 
         public void PlayRuneDecodeStart()
         {
-            if (HasAnyClip(_stoneRumbleClips))
-                PlayRandomClip(_stoneRumbleClips, 0.52f, 0.82f, 0.94f);
             if (HasAnyClip(_runeChimeClips))
-                PlayRandomClip(_runeChimeClips, 0.62f, 0.92f, 1.04f);
+                PlayRandomClip(_runeChimeClips, 0.62f, 0.96f, 1.04f);
             else
                 PlayLoreOpen();
         }
@@ -909,23 +965,23 @@ namespace IssizOrman.Audio
         public void PlayRuneDecodeTick()
         {
             float now = Time.unscaledTime;
-            if (now - _lastRuneDecodeTickTime < 0.085f)
+            if (now - _lastRuneDecodeTickTime < 0.095f)
                 return;
 
             _lastRuneDecodeTickTime = now;
-            if (HasAnyClip(_runeChimeClips))
-                PlayRandomClip(_runeChimeClips, 0.14f, 1.38f, 1.62f);
+            if (HasAnyClip(_runeTickClips))
+                PlayRandomClip(_runeTickClips, 0.22f, 0.94f, 1.12f);
             else if (HasAnyClip(uiClickClips))
-                PlayRandomClip(uiClickClips, 0.16f, 1.35f, 1.55f);
+                PlayRandomClip(uiClickClips, 0.14f, 1.25f, 1.40f);
         }
 
         public void PlayMemoryAwakening()
         {
             PlayWeaponEquip();
-            if (HasAnyClip(_stoneRumbleClips))
-                PlayRandomClip(_stoneRumbleClips, 0.58f, 0.78f, 0.88f);
-            if (HasAnyClip(_runeChimeClips))
-                PlayRandomClip(_runeChimeClips, 0.76f, 0.88f, 0.98f);
+            if (HasAnyClip(_memoryAwakeningClips))
+                PlayRandomClip(_memoryAwakeningClips, 0.82f, 0.98f, 1.02f);
+            else if (HasAnyClip(_runeChimeClips))
+                PlayRandomClip(_runeChimeClips, 0.74f, 0.92f, 1.00f);
             else
                 PlayShrineBlessing();
         }
@@ -1030,7 +1086,7 @@ namespace IssizOrman.Audio
             source.priority = Mathf.Clamp(priority, 0, 256);
             source.outputAudioMixerGroup = overrideGroup != null ? overrideGroup : sfxMixerGroup;
             source.clip = clip;
-            source.volume = Mathf.Clamp01(volumeScale * sfxVolume);
+            source.volume = Mathf.Clamp01(volumeScale * EffectiveSfxVolume);
             source.pitch = chosenPitch;
             source.Play();
 
@@ -1221,36 +1277,53 @@ namespace IssizOrman.Audio
         {
             AudioClip[] sfxAll = Resources.LoadAll<AudioClip>("Audio/SFX");
             AudioClip[] ambAll = Resources.LoadAll<AudioClip>("Audio/Ambient");
-            LoadedRealCc0ClipCount = (sfxAll != null ? sfxAll.Length : 0) + (ambAll != null ? ambAll.Length : 0);
+            AudioClip[] musAll = Resources.LoadAll<AudioClip>("Audio/Music");
+            LoadedRealCc0ClipCount =
+                (sfxAll != null ? sfxAll.Length : 0) +
+                (ambAll != null ? ambAll.Length : 0) +
+                (musAll != null ? musAll.Length : 0);
 
             if (ambAll != null && ambAll.Length > 0 && ambientForestLoop == null)
             {
-                AudioClip preferredAmb = FindClipByPrefix(ambAll, "amb_forest_void_01") ?? ambAll[0];
+                AudioClip preferredAmb = FindClipByPrefix(ambAll, "amb_forest_night")
+                    ?? FindClipByPrefix(ambAll, "amb_forest")
+                    ?? ambAll[0];
                 if (preferredAmb != null)
                     ambientForestLoop = preferredAmb;
+            }
+
+            if (musAll != null && musAll.Length > 0)
+            {
+                if (musicExploreClip == null)
+                    musicExploreClip = FindClipByPrefix(musAll, "music_explore");
+                if (musicCombatClip == null)
+                    musicCombatClip = FindClipByPrefix(musAll, "music_combat");
+                if (musicBossClip == null)
+                    musicBossClip = FindClipByPrefix(musAll, "music_boss");
             }
 
             if (sfxAll == null || sfxAll.Length == 0)
                 return;
 
+            // Hero combat & movement (clean single-intent clips, no mismatched layering)
             AssignMatchingClips(sfxAll, ref swordSwingClips, "sfx_sword_swing");
             AssignMatchingClips(sfxAll, ref greatSwordWhooshClips, "sfx_sword_swing");
-            AssignMatchingClips(sfxAll, ref greatSwordEdgeWhistleClips, "sfx_dash");
-            AssignMatchingClips(sfxAll, ref greatSwordFinisherShimmerClips, "sfx_rune_chime");
-            AssignMatchingClips(sfxAll, ref swordHitClips, "sfx_hit_flesh");
-            AssignMatchingClips(sfxAll, ref greatSwordMetalBiteClips, "sfx_hit_metal");
-            AssignMatchingClips(sfxAll, ref greatSwordFleshThumpClips, "sfx_hit_flesh");
-            AssignMatchingClips(sfxAll, ref finisherRuneResonanceClips, "sfx_stone_rumble");
+            AssignMatchingClips(sfxAll, ref swordHitClips, "sfx_hit_impact");
+            AssignMatchingClips(sfxAll, ref greatSwordFleshThumpClips, "sfx_hit_impact");
+            AssignMatchingClips(sfxAll, ref greatSwordMetalBiteClips, "sfx_hit_impact");
+            AssignMatchingClips(sfxAll, ref finisherRuneResonanceClips, "sfx_finisher_boom");
+            AssignMatchingClips(sfxAll, ref _kutSkillClips, "sfx_kut_skill");
 
             AssignMatchingClips(sfxAll, ref dashClips, "sfx_dash");
             AssignMatchingClips(sfxAll, ref footstepClips, "sfx_step_");
             AssignMatchingClips(sfxAll, ref playerHurtClips, "sfx_player_hurt");
 
+            // Predators & Boss (clean canine vocalizations, mono 3D spatialized)
             AssignMatchingClips(sfxAll, ref alphaHowlCommandClips, "sfx_wolf_howl");
             AssignMatchingClips(sfxAll, ref jackalHowlClips, "sfx_wolf_howl");
-            AssignMatchingClips(sfxAll, ref wolfGrowlWarnClips, "sfx_wolf_roar");
-            AssignMatchingClips(sfxAll, ref wolfSnarlTelegraphClips, "sfx_wolf_bark");
-            AssignMatchingClips(sfxAll, ref wolfBiteSnapClips, "sfx_hit_flesh");
+            AssignMatchingClips(sfxAll, ref wolfGrowlWarnClips, "sfx_wolf_growl");
+            AssignMatchingClips(sfxAll, ref wolfSnarlTelegraphClips, "sfx_wolf_snarl");
+            AssignMatchingClips(sfxAll, ref wolfBiteSnapClips, "sfx_wolf_bite");
             AssignMatchingClips(sfxAll, ref wolfPounceWhooshClips, "sfx_dash");
             AssignMatchingClips(sfxAll, ref wolfHitYelpClips, "sfx_wolf_hurt");
             AssignMatchingClips(sfxAll, ref jackalHurtClips, "sfx_wolf_hurt");
@@ -1258,17 +1331,22 @@ namespace IssizOrman.Audio
             AssignMatchingClips(sfxAll, ref jackalDeathClips, "sfx_wolf_die");
             AssignMatchingClips(sfxAll, ref wolfPawDirtClips, "sfx_step_dirt");
 
-            AssignMatchingClips(sfxAll, ref bossShockwaveClips, "sfx_kut_skill");
+            // World, narrative, UI & stingers
+            AssignMatchingClips(sfxAll, ref bossShockwaveClips, "sfx_finisher_boom");
             AssignMatchingClips(sfxAll, ref trapTriggerClips, "sfx_trap_snap");
-            AssignMatchingClips(sfxAll, ref shrineBlessingClips, "sfx_rune_chime");
-            AssignMatchingClips(sfxAll, ref lootPickupClips, "sfx_pickup_");
-            AssignMatchingClips(sfxAll, ref potionDrinkClips, "sfx_pickup_item");
+            AssignMatchingClips(sfxAll, ref shrineBlessingClips, "sfx_memory_awakening");
+            AssignMatchingClips(sfxAll, ref lootPickupClips, "sfx_pickup_item");
+            AssignMatchingClips(sfxAll, ref potionDrinkClips, "sfx_potion_drink");
             AssignMatchingClips(sfxAll, ref loreOpenClips, "sfx_ui_lore_open");
-            AssignMatchingClips(sfxAll, ref uiClickClips, "sfx_wood_hit");
+            AssignMatchingClips(sfxAll, ref uiClickClips, "sfx_ui_click");
+            AssignMatchingClips(sfxAll, ref _uiHoverClips, "sfx_ui_hover");
 
             AssignMatchingClips(sfxAll, ref _weaponEquipClips, "sfx_sword_equip");
             AssignMatchingClips(sfxAll, ref _runeChimeClips, "sfx_rune_chime");
-            AssignMatchingClips(sfxAll, ref _stoneRumbleClips, "sfx_stone_rumble");
+            AssignMatchingClips(sfxAll, ref _runeTickClips, "sfx_rune_tick");
+            AssignMatchingClips(sfxAll, ref _memoryAwakeningClips, "sfx_memory_awakening");
+            AssignMatchingClips(sfxAll, ref victoryClips, "sfx_victory_stinger");
+            AssignMatchingClips(sfxAll, ref defeatClips, "sfx_defeat_stinger");
         }
 
         private static void AssignMatchingClips(AudioClip[] pool, ref AudioClip[] targetSlot, string prefix)
@@ -1352,7 +1430,7 @@ namespace IssizOrman.Audio
 
             source.volume = 1f;
             source.pitch = chosenPitch;
-            source.PlayOneShot(clip, Mathf.Clamp01(volumeScale * sfxVolume));
+            source.PlayOneShot(clip, Mathf.Clamp01(volumeScale * EffectiveSfxVolume));
 
             if (_sfxSourceBusyUntil != null && slot >= 0 && slot < _sfxSourceBusyUntil.Length)
             {
@@ -1460,7 +1538,7 @@ namespace IssizOrman.Audio
 
             source.volume = 1f;
             source.pitch = chosenPitch;
-            source.PlayOneShot(clip, Mathf.Clamp01(volumeScale * sfxVolume));
+            source.PlayOneShot(clip, Mathf.Clamp01(volumeScale * EffectiveSfxVolume));
 
             if (_sfxSourceBusyUntil != null && slot >= 0 && slot < _sfxSourceBusyUntil.Length)
             {

@@ -10,7 +10,7 @@ ModelImporter:
       name: Mat_Relic_1HSword
     second: {fileID: 2100000, guid: f519ff2ba540edb49b2c431a53a33014, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1

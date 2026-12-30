@@ -12,17 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e2d93380b12f94439233c3bc1486679, type: 3}
   m_Name: Stats_AlphaJackal
   m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Data.EnemyStatsSO
-  displayName: "Kara \xC7akal (Alfa)"
+  displayName: Boz Alaca (Alfa Kurt)
   isAlpha: 1
-  maxHealth: 260
-  moveSpeed: 2.6
-  chaseSpeed: 5.6
-  detectionRange: 14
-  attackRange: 2.8
-  telegraphDuration: 0.48
+  maxHealth: 720
+  moveSpeed: 2.85
+  chaseSpeed: 6.4
+  detectionRange: 14.5
+  attackRange: 3
+  telegraphDuration: 0.44
   lungeDuration: 0.28
-  lungeSpeed: 11.5
-  attackDamage: 20
-  recoverDuration: 0.68
-  visualScale: 1.42
+  lungeSpeed: 13.2
+  attackDamage: 26
+  recoverDuration: 0.56
+  visualScale: 1.62
   dropPotionChance: 1

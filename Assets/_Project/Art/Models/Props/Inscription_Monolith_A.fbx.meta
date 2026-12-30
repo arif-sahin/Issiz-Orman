@@ -10,7 +10,7 @@ ModelImporter:
       name: Mat_Inscription_Monolith_A
     second: {fileID: 2100000, guid: 726881fdf3055f94b9e9c4f26a241539, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1

@@ -1,27 +1,26 @@
 # Issız Orman
 
-**Unity `6000.3.20f1` (URP `17.3.0`)** ile geliştirilen, Türk mitolojisi atmosferine sahip 3D izometrik Aksiyon-Macera prototipi *(Unity Bootcamp Bitirme Projesi)*.
+**Unity `6000.3.20f1` (URP `17.3.0`, `Forward+` & `GPU Resident Drawer`)** ile geliştirilen, Türk mitolojisi atmosferine sahip 3D izometrik Aksiyon-Macera dikey kesit demosu *(Unity Bootcamp Bitirme Projesi)*.
 
 ---
 
 ## Öne Çıkan Sistemler ve Mimari
 
-- **3D Savaş ve Karakter Kontrolü (`Scripts/Player/`):** Yeni Input System (`WASD` + Fare/Pointer birleşik yönlendirme), 3 aşamalı yakın dövüş kombosu, kaçınma taklası (*Dodge Roll*), açılabilir **Kut Darbesi** alan yeteneği ve darbe duraksaması (`HitStopManager`).
-- **Koordineli Sürü Yapay Zekâsı (`Scripts/AI/`):** `com.unity.ai.navigation` (`NavMeshSurface` + dinamik `NavMeshObstacle` oyma) üzerinde çalışan `JackalAI` ve aynı anda saldıran düşman sayısını dengeleyen saldırı jetonu yöneticisi (`JackalPackCoordinator`), artı 2 fazlı **Alfa Kurt** karşılaşması.
-- **Atmosfer, Kamera ve Seçici Gölgeleme (`Scripts/Core/`):** Önbellekli dünya sınırları (`WorldBounds`) üzerinden çalışan hayalet-gölgesiz `CameraOcclusionFader`, soğuk ay ışığı ve sıcak kamp ateşi odakları.
-- **Dünya Etkileşimi ve Kut Sunağı (`Scripts/World/`, `Scripts/UI/`):** Canlı kamp ateşi dioramalı ana menü, kayıt/dinlenme noktaları (`CampfireShrine`), lütuf seçimi ve ganimet takası sunan **Kut Sunağı** (`KutBlessingShrine`), kırılabilir barikatlar ve yazıt taşları (`LoreSign`).
-- **3D Uzamsal ve Adaptif Ses (`Scripts/Audio/`):** Keşif, çatışma ve Boss durumlarına göre katmanlanan `AudioManager`.
+- **Doğrusal 3 Vuruşlu Kılıç Kombo & Stilize VFX (`Scripts/Player/`, `Scripts/Visuals/`):** Yeni Input System (`WASD` + fare yönlendirmesi), sıfır-GC `MeleeComboStateMachine` (öncelikli giriş tamponu: `Dash > Skill > Attack`), kırpılmış Humanoid animasyon akışı (`HeroAnimationEventRelay`), kaçınma taklası (*Dodge Roll*), açılabilir **Kut Darbesi** alan yeteneği, darbe duraksaması (`HitStopManager`) ve Bloom-güvenli kaligrafik kesik/şerit VFX (`SwordSlashVfxController`).
+- **2.5× Derin Orman & Akıllı Kurt Sürü YZ (`Scripts/AI/`):** `260m × 270m` Unity Terrain, 4 yan keşif bölgesi, `NavMeshSurface` + dinamik `NavMeshObstacle` barikatlar, saldırı jetonlu ve kanat alma davranışlı `WolfPackCoordinator` + `JackalAI`, mesafe bazlı `EnemySimulationLod` ve çok fazlı **Boz Alaca (Alfa Kurt)** Boss karşılaşması (`AlphaBossController`).
+- **Gövde-Koruyan Ağaç Dither & Atmosfer (`Shaders/`, `Scripts/Core/`, `Scripts/Visuals/`):** Özel 3-pass URP `StylizedTreeOcclusionDither.shader` (`406` çamda alt gövde `%100` katı, üst taç Bayer 4×4 ile yumuşak dither) + `CameraOcclusionFader`, `CameraLayerCulling`, `GpuResidentOptOut` ve `ForestAmbientLife` (rüzgâr salınımı, kamp ateşi titremesi, ay ışığı zemin sisi ve düşen yapraklar).
+- **Stilize UI Kit v3 & Göktürk Yazıtları (`Scripts/UI/`, `Scripts/Data/`):** *Obsidyen & Bronz Çizgi* görsel dili (`Sprites_V3_Stylized`), tek imza tipografi **`Philosopher`** (tam Türkçe SDF) + `NotoSansOldTurkic` Göktürkçe çözümleme katmanı (`RuneDecodeOverlay`), `TR / EN` canlı dil desteği, atomik JSON otomatik kayıt (`SaveManager`), ufuk pusulası (`HorizonCompassWidget`), **Kut Sunağı** (`KutBlessingShrine`) ve birleşik Ayarlar modalı (`DarkFantasyAudioModal`).
+- **3D Uzamsal ve Adaptif CC0 Ses (`Scripts/Audio/`):** Keşif, çatışma ve Boss durumlarına göre katmanlanan `AudioManager` + uzamsal kurt ulumaları (`AmbientHowlEmitter`).
 
 ---
 
 ## Kurulum ve Çalıştırma
 
-> **Önemli (3. Parti Ücretsiz Asset Store Paketleri):** Unity Asset Store Standart EULA gereği projede kullanılan aşağıdaki **2 ücretsiz paket** bu public repoya dahil edilmemiştir. Sahneyi açmadan önce Unity **Package Manager (`Window -> Package Manager -> My Assets`)** üzerinden projeye içe aktarmanız gerekir:
+> **Önemli (3. Parti Ücretsiz Asset Store Paketi):** Unity Asset Store Standart EULA gereği projede kullanılan aşağıdaki **1 ücretsiz çevre paketi** bu public repoya dahil edilmemiştir. Sahneyi açmadan önce Unity **Package Manager (`Window -> Package Manager -> My Assets`)** üzerinden projeye içe aktarmanız gerekir:
 > 1. **Low Poly Nature — Lush and Diverse Environments** (*Vertex Rage Studio* — Ücretsiz) → `Assets/VertexRageStudio/`
-> 2. **Human Basic Motions FREE** (*Kevin Iglesias* — Ücretsiz) → `Assets/Kevin Iglesias/`
 
 1. Bu repoyu klonlayın ve **Unity Hub** üzerinden `Unity 6000.3.20f1` ile açın.
-2. Yukarıdaki iki ücretsiz Asset Store paketini içe aktarın.
+2. Yukarıdaki ücretsiz Asset Store paketini içe aktarın.
 3. `Assets/_Project/Scenes/ForestPath_Main.unity` sahnesini açıp **Play** tuşuna basın.
 
 ---
@@ -31,12 +30,13 @@
 | Girdi | Eylem |
 | :--- | :--- |
 | `W A S D` / Yön Tuşları | Hareket |
-| `Sol Tık` | Fare yönüne kılıç kombosu |
-| `Space` / `Left Shift` | Kaçınma taklası (*Dodge*) |
-| `Sağ Tık` / `F` | Kut Darbesi yeteneği *(Sunakta açıldıktan sonra)* |
-| `E` | Kamp Ateşi, Kut Sunağı ve Yazıt etkileşimi |
+| `Sol Tık` | Fare yönüne 3 vuruşlu kılıç kombosu |
+| `Space` / `Left Shift` | Kaçınma taklası (*Dodge Roll*) |
+| `Sağ Tık` / `F` | Kut Darbesi alan yeteneği *(Sunakta açıldıktan sonra)* |
+| `E` | Kamp Ateşi, Kut Sunağı, Yazıt ve Kuzey Sunak etkileşimi |
 | `Q` | Şifa İksiri |
-| `Esc` | Duraklatma menüsü |
+| `Tab` / `I` | Heybe (Envanter) |
+| `Esc` | Duraklatma ve Ayarlar menüsü |
 
 ---
 
@@ -44,19 +44,21 @@
 
 ```text
 Assets/_Project/
-├── Animations/      # Karakter ve kurt Animator Controller tanımları
-├── Art/             # Özel materyaller, karakter/silah modelleri ve Türkçe destekli UI fontları
-├── Data/            # Düşman, eşya ve yazıt ScriptableObject verileri
-├── Prefabs/         # Oyuncu, düşman, etkileşim ve UI prefab'ları
-├── Scenes/          # ForestPath_Main.unity ve pişirilmiş NavMesh verisi
+├── Animations/      # Humanoid karakter ve kurt Animator Controller tanımları
+├── Art/             # Özel materyaller, karakter/silah/prop modelleri, VFX ve UI Kit v3
+├── Data/            # Düşman, silah, eşya, UI kimlik ve Göktürkçe hikâye ScriptableObject'leri
+├── Prefabs/         # Oyuncu, düşman, etkileşim, prop, tuzak ve UI prefab'ları
+├── Resources/       # CC0 ses kütüphanesi, Philosopher & Old Turkic SDF fontları, slash VFX maskeleri
+├── Scenes/          # ForestPath_Main.unity, TerrainData ve OcclusionCulling verisi
+├── Shaders/         # StylizedTreeOcclusionDither.shader (URP 17 AlphaTest + Bayer 4x4)
 └── Scripts/
-    ├── AI/          # Sürü koordinatörü ve düşman durum makinesi
+    ├── AI/          # WolfPackCoordinator, JackalAI, AlphaBossController, ForestWolfSpawner, EnemySimulationLod
     ├── Audio/       # Adaptif müzik ve 3D uzamsal ses yönetimi
-    ├── Core/        # Kamera, sağlık, oyun durumu ve görüş hattı sistemleri
-    ├── Data/        # ScriptableObject veri şemaları
-    ├── Editor/      # Geliştirme ve doğrulama yardımcıları
-    ├── Player/      # Hareket, dövüş, envanter ve etkileşim
-    ├── UI/          # Menü, HUD ve Kut Sunağı arayüzü
-    ├── Visuals/     # Karakter görsel rig ve animasyon olay köprüsü
-    └── World/       # Sunaklar, barikatlar, ganimetler ve tuzaklar
+    ├── Core/        # Kamera, dither/culling, sağlık, kayıt (SaveManager) ve oyun durumu
+    ├── Data/        # ScriptableObject şemaları, TR/EN yerelleştirme ve Göktürkçe transliteratör
+    ├── Editor/      # Geliştirme ve font/animasyon üretim yardımcıları
+    ├── Player/      # Hareket, MeleeComboStateMachine, PlayerCombat, envanter ve etkileşim
+    ├── UI/          # Menü, HUD, pusula, yazıt çözümleme ve Ayarlar modalı
+    ├── Visuals/     # Karakter rig, animasyon olay köprüsü, SwordSlashVfxController, ForestAmbientLife
+    └── World/       # Kamp ateşi, Kut Sunağı, Kuzey Sunak, barikat, ganimet ve tuzaklar
 ```

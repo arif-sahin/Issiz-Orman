@@ -50,6 +50,7 @@ namespace IssizOrman.World
         private void Awake()
         {
             _mpb = new MaterialPropertyBlock();
+            GpuResidentOptOut.Exclude(trapPlateRenderer);
 
             Collider col = GetComponent<Collider>();
             if (col != null)

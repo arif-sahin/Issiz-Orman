@@ -10,7 +10,7 @@ ModelImporter:
       name: Mat_Relic_RoundShield
     second: {fileID: 2100000, guid: e4455abf4e5ef954ab0c884a1518b404, type: 2}
   materials:
-    materialImportMode: 2
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
     materialLocation: 1

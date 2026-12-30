@@ -73,6 +73,11 @@ namespace IssizOrman.World
                 ? intactVisualRoot.GetComponentsInChildren<Renderer>(true)
                 : GetComponentsInChildren<Renderer>(true);
 
+            for (int i = 0; i < _intactRenderers.Length; i++)
+            {
+                GpuResidentOptOut.Exclude(_intactRenderers[i]);
+            }
+
             _mpb = new MaterialPropertyBlock();
             _restPosition = transform.position;
             _remainingHits = Mathf.Max(1, maxHits);

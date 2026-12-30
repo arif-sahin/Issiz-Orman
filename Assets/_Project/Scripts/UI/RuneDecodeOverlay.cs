@@ -9,9 +9,10 @@ using IssizOrman.Data;
 namespace IssizOrman.UI
 {
     /// <summary>
-    /// Valheim / Tunic-inspired Göktürk (Noto Sans Old Turkic U+10C00..U+10C48) -> TR / EN wave decoding UI (v2.0 D13).
-    /// Renders two distinct atmospheric experiences using Dynamic SDF TextMeshPro fonts (full UTF-32 support):
-    /// 1. Inscription Tablet Modal (LoreReading state) with Stage 1 Ancient Runes (0.0-0.85s) -> Stage 2 Wave Decode (0.85-2.25s) + live TR/EN toggle.
+    /// Valheim / Tunic-inspired Göktürk (Noto Sans Old Turkic U+10C00..U+10C48) -> TR / EN wave decoding UI (v3).
+    /// Renders two distinct atmospheric experiences using Dynamic SDF TextMeshPro fonts (full UTF-32 support, Guardrail #15):
+    /// 1. Inscription Tablet Modal (860x560 obsidian hairline tablet with 6 strict non-overlapping anchor zones
+    ///    + auto-sized body text guaranteed >=28px clear above Close button).
     /// 2. Non-blocking Muscle-Memory Awakening Banner (e.g., MEM_SWORD_01 on grasping the Relic 1H Sword).
     /// </summary>
     public class RuneDecodeOverlay : MonoBehaviour
@@ -23,21 +24,21 @@ namespace IssizOrman.UI
         public float memoryFadeOutDuration = 0.90f;
 
         private const string DecodedBodyHex = "#EFE6D0";
-        private const string RuneTurquoiseHex = "#68BFC4";
+        private const string RuneTurquoiseHex = "#57B3AA";
         private const string SparkGoldHex = "#DFAA5B";
-        private const string TitleDecodedHex = "#F4E8CD";
+        private const string TitleDecodedHex = "#DFC48C";
 
-        // Soft codepoint-per-line caps for top-to-bottom authentic Visual-RTL wrapping inside stone tablets
+        // Soft codepoint-per-line caps tuned for 748px-wide inscription body so Old Turkic lines stay compact (4-5 lines)
         private const int HeaderRtlMaxGlyphs = 40;
-        private const int ModalBodyRtlMaxGlyphs = 32;
-        private const int BannerBodyRtlMaxGlyphs = 42;
+        private const int ModalBodyRtlMaxGlyphs = 36;
+        private const int BannerBodyRtlMaxGlyphs = 44;
 
         // SDF Fonts (loaded cleanly from Resources/Fonts; Cinzel/Alegreya include NotoSansOldTurkic_SDF fallback!)
         private TMP_FontAsset _fontOldTurkic;
         private TMP_FontAsset _fontDisplay;
         private TMP_FontAsset _fontBody;
 
-        // Shared Orhun sprites harvested from UI folder or runtime fallback
+        // Shared V3 Obsidian Hairline sprites harvested from DarkFantasyHudSkin or ForestUIManager
         private Sprite _spStonePanel;
         private Sprite _spLoreTablet;
         private Sprite _spBtnIron;
@@ -49,10 +50,11 @@ namespace IssizOrman.UI
         private GameObject _modalRoot;
         private CanvasGroup _modalGroup;
         private Image _modalRunestoneIcon;
+        private Image _modalDividerImage;
+        private Button _modalCloseButton;
         private TextMeshProUGUI _modalRuneHeaderTmp;
         private TextMeshProUGUI _modalTitleTmp;
         private TextMeshProUGUI _modalBodyTmp;
-        private TextMeshProUGUI _modalLangBtnLabel;
         private TextMeshProUGUI _modalCloseBtnLabel;
         private LoreSignDataSO _activeModalData;
         private string _modalGokturkTitleRtl;
@@ -136,12 +138,19 @@ namespace IssizOrman.UI
 
             if (_modalRunestoneIcon != null)
             {
-                Color c = data.runeColor;
-                _modalRunestoneIcon.color = new Color(
-                    Mathf.Clamp(c.r, 0.25f, 0.95f),
-                    Mathf.Clamp(c.g, 0.35f, 0.95f),
-                    Mathf.Clamp(c.b, 0.35f, 0.95f),
-                    1f);
+                if (_spIconRunestone != null)
+                {
+                    _modalRunestoneIcon.color = Color.white;
+                }
+                else
+                {
+                    Color c = data.runeColor;
+                    _modalRunestoneIcon.color = new Color(
+                        Mathf.Clamp(c.r, 0.25f, 0.95f),
+                        Mathf.Clamp(c.g, 0.35f, 0.95f),
+                        Mathf.Clamp(c.b, 0.35f, 0.95f),
+                        1f);
+                }
             }
 
             RefreshModalStaticLabels();
@@ -152,7 +161,8 @@ namespace IssizOrman.UI
             if (_modalGroup != null)
                 _modalGroup.alpha = 1f;
 
-            AudioManager.Instance?.PlayRuneDecodeStart();
+            AudioManager audio = AudioManager.Instance;
+            if (audio != null) audio.PlayRuneDecodeStart();
         }
 
         /// <summary>
@@ -231,7 +241,8 @@ namespace IssizOrman.UI
                     if (bucket != _modalLastTickBucket)
                     {
                         _modalLastTickBucket = bucket;
-                        AudioManager.Instance?.PlayRuneDecodeTick();
+                        AudioManager audio = AudioManager.Instance;
+                        if (audio != null) audio.PlayRuneDecodeTick();
                     }
                 }
                 else if (decodeProgress >= 1f)
@@ -244,7 +255,6 @@ namespace IssizOrman.UI
             {
                 _bannerElapsed += dt;
 
-                // Fade-in over 0.30s
                 float totalBeforeFade = runeHoldDuration + waveDecodeDuration + memoryHoldDuration;
                 float alpha;
                 if (_bannerElapsed < 0.30f)
@@ -278,7 +288,8 @@ namespace IssizOrman.UI
                     if (bucket != _bannerLastTickBucket)
                     {
                         _bannerLastTickBucket = bucket;
-                        AudioManager.Instance?.PlayRuneDecodeTick();
+                        AudioManager audio = AudioManager.Instance;
+                        if (audio != null) audio.PlayRuneDecodeTick();
                     }
                 }
             }
@@ -373,11 +384,12 @@ namespace IssizOrman.UI
             {
                 PrepareModalGlyphStreams();
                 RefreshModalStaticLabels();
-                // Replay a snappy 0.55s shimmer wave when switching TR <-> EN
+                // Replay a snappy shimmer wave when switching TR <-> EN
                 _modalElapsed = Mathf.Max(0f, runeHoldDuration - 0.12f);
                 _modalDecodeFinished = false;
                 RenderModalDecodeFrame(0f);
-                AudioManager.Instance?.PlayRuneDecodeTick();
+                AudioManager audio = AudioManager.Instance;
+                if (audio != null) audio.PlayRuneDecodeTick();
             }
 
             if (_bannerActive && _activeBannerData != null)
@@ -389,11 +401,6 @@ namespace IssizOrman.UI
 
         private void RefreshModalStaticLabels()
         {
-            if (_modalLangBtnLabel != null)
-            {
-                _modalLangBtnLabel.text = LocalizationService.IsEnglish ? "LANG: EN / TR" : "DİL: TR / EN";
-            }
-
             if (_modalCloseBtnLabel != null)
             {
                 _modalCloseBtnLabel.text = LocalizationService.IsEnglish ? "CLOSE  [E / ESC]" : "KAPAT  [E / ESC]";
@@ -405,11 +412,11 @@ namespace IssizOrman.UI
             if (_fontOldTurkic == null)
                 _fontOldTurkic = Resources.Load<TMP_FontAsset>("Fonts/NotoSansOldTurkic_SDF");
             if (_fontDisplay == null)
-                _fontDisplay = Resources.Load<TMP_FontAsset>("Fonts/Cinzel_Bold_SDF");
+                _fontDisplay = Resources.Load<TMP_FontAsset>("Fonts/Philosopher_Bold_SDF");
             if (_fontBody == null)
-                _fontBody = Resources.Load<TMP_FontAsset>("Fonts/Alegreya_Regular_SDF");
+                _fontBody = Resources.Load<TMP_FontAsset>("Fonts/Philosopher_Regular_SDF");
 
-            // Ensure runtime fallback link so Old Turkic supplementary-plane glyphs render seamlessly inside Cinzel/Alegreya
+            // Guardrail #15: Ensure runtime fallback link so Old Turkic supplementary-plane glyphs render seamlessly
             EnsureFallback(_fontDisplay, _fontOldTurkic);
             EnsureFallback(_fontBody, _fontOldTurkic);
 
@@ -439,17 +446,40 @@ namespace IssizOrman.UI
                 if (frame != null)
                 {
                     Image bg = frame.GetComponent<Image>();
-                    if (bg != null && (_spLoreTablet != null || _spStonePanel != null))
+                    Sprite tabletSpr = _spLoreTablet != null ? _spLoreTablet : _spStonePanel;
+                    if (bg != null && tabletSpr != null)
                     {
-                        bg.sprite = _spLoreTablet != null ? _spLoreTablet : _spStonePanel;
-                        bg.type = Image.Type.Sliced;
-                        bg.color = new Color(0.92f, 0.94f, 0.96f, 0.96f);
+                        bg.sprite = tabletSpr;
+                        bg.type = tabletSpr.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                        bg.color = Color.white;
                     }
                 }
+
                 if (_modalRunestoneIcon != null && _spIconRunestone != null)
                 {
                     _modalRunestoneIcon.sprite = _spIconRunestone;
+                    _modalRunestoneIcon.color = Color.white;
                     _modalRunestoneIcon.preserveAspect = true;
+                }
+
+                if (_modalDividerImage != null && _spDivider != null)
+                {
+                    _modalDividerImage.sprite = _spDivider;
+                    _modalDividerImage.type = Image.Type.Simple;
+                    _modalDividerImage.preserveAspect = true;
+                    _modalDividerImage.color = Color.white;
+                    _modalDividerImage.rectTransform.sizeDelta = new Vector2(360f, 14f);
+                }
+
+                if (_modalCloseButton != null && _spBtnIron != null)
+                {
+                    Image btnImg = _modalCloseButton.GetComponent<Image>();
+                    if (btnImg != null)
+                    {
+                        btnImg.sprite = _spBtnIron;
+                        btnImg.type = _spBtnIron.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                        btnImg.color = Color.white;
+                    }
                 }
             }
 
@@ -459,8 +489,8 @@ namespace IssizOrman.UI
                 if (bg != null && _spStonePanel != null)
                 {
                     bg.sprite = _spStonePanel;
-                    bg.type = Image.Type.Sliced;
-                    bg.color = new Color(0.11f, 0.14f, 0.17f, 0.92f);
+                    bg.type = _spStonePanel.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                    bg.color = Color.white;
                 }
             }
         }
@@ -480,143 +510,135 @@ namespace IssizOrman.UI
             rootRt.offsetMax = Vector2.zero;
 
             Image dim = _modalRoot.GetComponent<Image>();
-            dim.color = new Color(0.03f, 0.05f, 0.07f, 0.72f);
+            dim.color = new Color(0.025f, 0.040f, 0.055f, 0.78f);
 
             _modalGroup = _modalRoot.GetComponent<CanvasGroup>();
             _modalGroup.alpha = 1f;
 
-            // Stone tablet panel
+            // Spacious 1060x680 obsidian hairline inscription tablet
             GameObject frame = new GameObject("InscriptionTabletFrame", typeof(RectTransform), typeof(Image));
             frame.transform.SetParent(_modalRoot.transform, false);
             RectTransform frameRt = frame.GetComponent<RectTransform>();
             frameRt.anchorMin = new Vector2(0.5f, 0.5f);
             frameRt.anchorMax = new Vector2(0.5f, 0.5f);
-            frameRt.sizeDelta = new Vector2(820f, 470f);
+            frameRt.pivot = new Vector2(0.5f, 0.5f);
+            frameRt.sizeDelta = new Vector2(1060f, 680f);
             frameRt.anchoredPosition = Vector2.zero;
 
             Image frameImg = frame.GetComponent<Image>();
-            if (_spLoreTablet != null || _spStonePanel != null)
+            Sprite tabletSpr = _spLoreTablet != null ? _spLoreTablet : _spStonePanel;
+            if (tabletSpr != null)
             {
-                frameImg.sprite = _spLoreTablet != null ? _spLoreTablet : _spStonePanel;
-                frameImg.type = Image.Type.Sliced;
-                frameImg.color = new Color(0.92f, 0.94f, 0.96f, 0.97f);
+                frameImg.sprite = tabletSpr;
+                frameImg.type = tabletSpr.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                frameImg.color = Color.white;
             }
             else
             {
                 frameImg.sprite = _spSolid;
-                frameImg.color = new Color(0.09f, 0.12f, 0.15f, 0.96f);
+                frameImg.color = new Color(0.055f, 0.075f, 0.095f, 0.96f);
             }
 
-            // Subtle turquoise rune border accent line at top
-            GameObject topAccent = new GameObject("TopRuneAccent", typeof(RectTransform), typeof(Image));
-            topAccent.transform.SetParent(frame.transform, false);
-            RectTransform topRt = topAccent.GetComponent<RectTransform>();
-            topRt.anchorMin = new Vector2(0.08f, 1f);
-            topRt.anchorMax = new Vector2(0.92f, 1f);
-            topRt.sizeDelta = new Vector2(0f, 3f);
-            topRt.anchoredPosition = new Vector2(0f, -18f);
-            topAccent.GetComponent<Image>().color = new Color(0.28f, 0.62f, 0.65f, 0.75f);
-
-            // Runestone Emblem
+            // ZONE 1 (anchorY 0.87..0.95): Top Rune Diamond Crest (44x44, centered at y=0.91)
             GameObject iconObj = new GameObject("RunestoneIcon", typeof(RectTransform), typeof(Image));
             iconObj.transform.SetParent(frame.transform, false);
             RectTransform iconRt = iconObj.GetComponent<RectTransform>();
-            iconRt.anchorMin = new Vector2(0.5f, 1f);
-            iconRt.anchorMax = new Vector2(0.5f, 1f);
+            iconRt.anchorMin = new Vector2(0.5f, 0.91f);
+            iconRt.anchorMax = new Vector2(0.5f, 0.91f);
+            iconRt.pivot = new Vector2(0.5f, 0.5f);
             iconRt.sizeDelta = new Vector2(44f, 44f);
-            iconRt.anchoredPosition = new Vector2(0f, -48f);
+            iconRt.anchoredPosition = Vector2.zero;
             _modalRunestoneIcon = iconObj.GetComponent<Image>();
+            _modalRunestoneIcon.raycastTarget = false;
             if (_spIconRunestone != null)
             {
                 _modalRunestoneIcon.sprite = _spIconRunestone;
+                _modalRunestoneIcon.color = Color.white;
                 _modalRunestoneIcon.preserveAspect = true;
             }
             else
             {
-                _modalRunestoneIcon.color = new Color(0.32f, 0.65f, 0.68f, 0.85f);
+                _modalRunestoneIcon.color = new Color(0.341f, 0.702f, 0.667f, 0.92f);
             }
 
-            // Engraved Old Turkic Header Line (always shows original Orhun script subtly above title)
-            _modalRuneHeaderTmp = CreateTmpText(
+            // ZONE 2 (anchorY 0.78..0.86, padX = 56): Orhun Rune Ceremonial Header
+            _modalRuneHeaderTmp = CreateZoneTmpText(
                 frame.transform,
                 "ModalRuneHeader",
                 _fontOldTurkic != null ? _fontOldTurkic : _fontDisplay,
-                20f,
-                new Color(0.38f, 0.72f, 0.75f, 0.82f),
+                minFontSize: 20f,
+                maxFontSize: 28f,
+                new Color(0.341f, 0.702f, 0.667f, 0.96f), // #57B3AA pale turquoise
                 TextAlignmentOptions.Center,
-                new Vector2(0.08f, 1f), new Vector2(0.92f, 1f),
-                new Vector2(0f, -88f), new Vector2(0f, 34f));
+                new Vector2(0f, 0.78f), new Vector2(1f, 0.86f),
+                padX: 56f);
 
-            // Decoded Main Title
-            _modalTitleTmp = CreateTmpText(
+            // ZONE 3 (anchorY 0.69..0.77, padX = 56): Localized Title
+            _modalTitleTmp = CreateZoneTmpText(
                 frame.transform,
                 "ModalTitle",
                 _fontDisplay != null ? _fontDisplay : _fontBody,
-                30f,
-                new Color(0.95f, 0.90f, 0.78f, 1f),
+                minFontSize: 24f,
+                maxFontSize: 34f,
+                new Color(0.875f, 0.769f, 0.549f, 1f), // #DFC48C warm antique gold
                 TextAlignmentOptions.Center,
-                new Vector2(0.08f, 1f), new Vector2(0.92f, 1f),
-                new Vector2(0f, -126f), new Vector2(0f, 44f));
+                new Vector2(0f, 0.69f), new Vector2(1f, 0.77f),
+                padX: 56f);
+            bool titleFontBold = _fontDisplay != null && _fontDisplay.name.IndexOf("Bold", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            _modalTitleTmp.fontStyle = titleFontBold ? FontStyles.Normal : FontStyles.Bold;
+            _modalTitleTmp.characterSpacing = 3f;
 
-            // Orhun Divider
+            // ZONE 4 (anchorY 0.655..0.68, width 480px): Hairline Divider
             GameObject divObj = new GameObject("ModalDivider", typeof(RectTransform), typeof(Image));
             divObj.transform.SetParent(frame.transform, false);
             RectTransform divRt = divObj.GetComponent<RectTransform>();
-            divRt.anchorMin = new Vector2(0.14f, 1f);
-            divRt.anchorMax = new Vector2(0.86f, 1f);
-            divRt.sizeDelta = new Vector2(0f, _spDivider != null ? 16f : 2f);
-            divRt.anchoredPosition = new Vector2(0f, -158f);
-            Image divImg = divObj.GetComponent<Image>();
+            divRt.anchorMin = new Vector2(0.5f, 0.665f);
+            divRt.anchorMax = new Vector2(0.5f, 0.665f);
+            divRt.pivot = new Vector2(0.5f, 0.5f);
+            divRt.sizeDelta = new Vector2(480f, _spDivider != null ? 16f : 2f);
+            divRt.anchoredPosition = Vector2.zero;
+            _modalDividerImage = divObj.GetComponent<Image>();
+            _modalDividerImage.raycastTarget = false;
             if (_spDivider != null)
             {
-                divImg.sprite = _spDivider;
-                divImg.color = new Color(0.86f, 0.74f, 0.48f, 0.85f);
+                _modalDividerImage.sprite = _spDivider;
+                _modalDividerImage.type = Image.Type.Simple;
+                _modalDividerImage.preserveAspect = true;
+                _modalDividerImage.color = Color.white;
             }
             else
             {
-                divImg.color = new Color(0.75f, 0.58f, 0.30f, 0.65f);
+                _modalDividerImage.color = new Color(0.725f, 0.604f, 0.408f, 0.65f);
             }
 
-            // Main Decoded Body Text (Alegreya SDF with NotoSansOldTurkic SDF fallback!)
-            _modalBodyTmp = CreateTmpText(
+            // ZONE 5 (anchorY 0.19..0.64, padX = 64 -> 932x306px): Inscription Body (Orhun & Wave-Decoded TR/EN)
+            _modalBodyTmp = CreateZoneTmpText(
                 frame.transform,
                 "ModalBody",
                 _fontBody != null ? _fontBody : _fontDisplay,
-                25f,
-                new Color(0.93f, 0.89f, 0.80f, 1f),
+                minFontSize: 19f,
+                maxFontSize: 25f,
+                new Color(0.918f, 0.894f, 0.843f, 1f), // #EAE4D7 crisp readable parchment
                 TextAlignmentOptions.Center,
-                new Vector2(0.09f, 0.22f), new Vector2(0.91f, 0.64f),
-                Vector2.zero, Vector2.zero);
-            _modalBodyTmp.lineSpacing = 12f;
+                new Vector2(0f, 0.19f), new Vector2(1f, 0.64f),
+                padX: 64f);
+            _modalBodyTmp.lineSpacing = 8f;
 
-            // Footer: TR | EN Language Switch Button
-            Button langBtn = CreateStyledButton(
-                frame.transform,
-                "LanguageToggleButton",
-                new Vector2(0.28f, 0f), new Vector2(0.28f, 0f),
-                new Vector2(0f, 44f), new Vector2(210f, 44f),
-                new Color(0.16f, 0.22f, 0.26f, 0.95f),
-                out _modalLangBtnLabel);
-            langBtn.onClick.AddListener(() =>
-            {
-                AudioManager.Instance?.PlayUIClick();
-                LocalizationService.ToggleLanguage();
-            });
-
-            // Footer: Close Button
-            Button closeBtn = CreateStyledButton(
+            // ZONE 6 (anchorY 0.095, centered 260x52 -> 38.6px clear empty space below body!): Close Button
+            _modalCloseButton = CreateStyledButton(
                 frame.transform,
                 "CloseInscriptionButton",
-                new Vector2(0.72f, 0f), new Vector2(0.72f, 0f),
-                new Vector2(0f, 44f), new Vector2(230f, 44f),
-                new Color(0.24f, 0.19f, 0.13f, 0.96f),
+                new Vector2(0.5f, 0.095f), new Vector2(0.5f, 0.095f),
+                Vector2.zero, new Vector2(260f, 52f),
                 out _modalCloseBtnLabel);
-            closeBtn.onClick.AddListener(() =>
+            _modalCloseButton.onClick.AddListener(() =>
             {
-                AudioManager.Instance?.PlayUIClick();
+                AudioManager audio = AudioManager.Instance;
+                if (audio != null) audio.PlayUIClick();
                 if (!SkipModalDecodeIfRunning())
                 {
-                    GameManager.Instance?.CloseLoreSign();
+                    GameManager gm = GameManager.Instance;
+                    if (gm != null) gm.CloseLoreSign();
                 }
             });
 
@@ -634,16 +656,20 @@ namespace IssizOrman.UI
             RectTransform rt = _bannerRoot.GetComponent<RectTransform>();
             rt.anchorMin = new Vector2(0.5f, 0f);
             rt.anchorMax = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(880f, 152f);
-            rt.anchoredPosition = new Vector2(0f, 138f);
+            rt.sizeDelta = new Vector2(960f, 170f);
+            rt.anchoredPosition = new Vector2(0f, 156f);
 
             Image bg = _bannerRoot.GetComponent<Image>();
             if (_spStonePanel != null)
             {
                 bg.sprite = _spStonePanel;
-                bg.type = Image.Type.Sliced;
+                bg.type = _spStonePanel.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                bg.color = Color.white;
             }
-            bg.color = new Color(0.08f, 0.11f, 0.14f, 0.90f);
+            else
+            {
+                bg.color = new Color(0.055f, 0.075f, 0.095f, 0.92f);
+            }
             bg.raycastTarget = false;
 
             _bannerGroup = _bannerRoot.GetComponent<CanvasGroup>();
@@ -651,81 +677,76 @@ namespace IssizOrman.UI
             _bannerGroup.blocksRaycasts = false;
             _bannerGroup.interactable = false;
 
-            // Top turquoise hairline
-            GameObject topLine = new GameObject("BannerTopAccent", typeof(RectTransform), typeof(Image));
-            topLine.transform.SetParent(_bannerRoot.transform, false);
-            RectTransform topRt = topLine.GetComponent<RectTransform>();
-            topRt.anchorMin = new Vector2(0.10f, 1f);
-            topRt.anchorMax = new Vector2(0.90f, 1f);
-            topRt.sizeDelta = new Vector2(0f, 2f);
-            topRt.anchoredPosition = new Vector2(0f, -10f);
-            Image tlImg = topLine.GetComponent<Image>();
-            tlImg.color = new Color(0.32f, 0.65f, 0.68f, 0.72f);
-            tlImg.raycastTarget = false;
-
             // Subtle Göktürk header line
-            _bannerRuneLineTmp = CreateTmpText(
+            _bannerRuneLineTmp = CreateZoneTmpText(
                 _bannerRoot.transform,
                 "BannerRuneHeader",
                 _fontOldTurkic != null ? _fontOldTurkic : _fontDisplay,
-                18f,
-                new Color(0.40f, 0.74f, 0.77f, 0.85f),
+                minFontSize: 16f,
+                maxFontSize: 22f,
+                new Color(0.341f, 0.702f, 0.667f, 0.94f),
                 TextAlignmentOptions.Center,
-                new Vector2(0.06f, 1f), new Vector2(0.94f, 1f),
-                new Vector2(0f, -30f), new Vector2(0f, 28f));
+                new Vector2(0f, 0.72f), new Vector2(1f, 0.92f),
+                padX: 48f);
 
             // Main Valheim-decoded muscle-memory sentence
-            _bannerMemoryTmp = CreateTmpText(
+            _bannerMemoryTmp = CreateZoneTmpText(
                 _bannerRoot.transform,
                 "BannerMemoryQuote",
                 _fontBody != null ? _fontBody : _fontDisplay,
-                24f,
+                minFontSize: 18f,
+                maxFontSize: 25f,
                 new Color(0.95f, 0.91f, 0.80f, 1f),
                 TextAlignmentOptions.Center,
-                new Vector2(0.05f, 0.28f), new Vector2(0.95f, 0.72f),
-                Vector2.zero, Vector2.zero);
+                new Vector2(0f, 0.28f), new Vector2(1f, 0.72f),
+                padX: 48f);
 
-            // Subtle amber combat hint
-            _bannerHintTmp = CreateTmpText(
+            // Subtle antique bronze combat hint
+            _bannerHintTmp = CreateZoneTmpText(
                 _bannerRoot.transform,
                 "BannerCombatHint",
                 _fontDisplay != null ? _fontDisplay : _fontBody,
-                15f,
-                new Color(0.86f, 0.66f, 0.34f, 0.94f),
+                minFontSize: 15f,
+                maxFontSize: 19f,
+                new Color(0.831f, 0.690f, 0.416f, 0.96f),
                 TextAlignmentOptions.Center,
-                new Vector2(0.06f, 0f), new Vector2(0.94f, 0f),
-                new Vector2(0f, 22f), new Vector2(0f, 24f));
+                new Vector2(0f, 0.06f), new Vector2(1f, 0.26f),
+                padX: 48f);
 
             _bannerRoot.SetActive(false);
         }
 
-        private TextMeshProUGUI CreateTmpText(
+        private TextMeshProUGUI CreateZoneTmpText(
             Transform parent,
             string objName,
             TMP_FontAsset fontAsset,
-            float fontSize,
+            float minFontSize,
+            float maxFontSize,
             Color color,
             TextAlignmentOptions align,
             Vector2 anchorMin,
             Vector2 anchorMax,
-            Vector2 anchoredPos,
-            Vector2 sizeDelta)
+            float padX)
         {
             GameObject obj = new GameObject(objName, typeof(RectTransform), typeof(TextMeshProUGUI));
             obj.transform.SetParent(parent, false);
             RectTransform rt = obj.GetComponent<RectTransform>();
             rt.anchorMin = anchorMin;
             rt.anchorMax = anchorMax;
-            rt.anchoredPosition = anchoredPos;
-            rt.sizeDelta = sizeDelta;
+            rt.offsetMin = new Vector2(padX, 0f);
+            rt.offsetMax = new Vector2(-padX, 0f);
 
             TextMeshProUGUI tmp = obj.GetComponent<TextMeshProUGUI>();
             if (fontAsset != null)
                 tmp.font = fontAsset;
-            tmp.fontSize = fontSize;
+            tmp.fontSize = maxFontSize;
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = minFontSize;
+            tmp.fontSizeMax = maxFontSize;
             tmp.color = color;
             tmp.alignment = align;
             tmp.textWrappingMode = TextWrappingModes.Normal;
+            tmp.overflowMode = TextOverflowModes.Ellipsis;
             tmp.isRightToLeftText = false;
             tmp.richText = true;
             tmp.raycastTarget = false;
@@ -739,7 +760,6 @@ namespace IssizOrman.UI
             Vector2 anchorMax,
             Vector2 anchoredPos,
             Vector2 sizeDelta,
-            Color bgTint,
             out TextMeshProUGUI label)
         {
             GameObject btnObj = new GameObject(objName, typeof(RectTransform), typeof(Image), typeof(Button));
@@ -747,6 +767,7 @@ namespace IssizOrman.UI
             RectTransform rt = btnObj.GetComponent<RectTransform>();
             rt.anchorMin = anchorMin;
             rt.anchorMax = anchorMax;
+            rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = anchoredPos;
             rt.sizeDelta = sizeDelta;
 
@@ -754,25 +775,39 @@ namespace IssizOrman.UI
             if (_spBtnIron != null)
             {
                 img.sprite = _spBtnIron;
-                img.type = Image.Type.Sliced;
+                img.type = _spBtnIron.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+                img.color = Color.white;
             }
-            img.color = bgTint;
+            else
+            {
+                img.sprite = _spSolid;
+                img.color = new Color(0.085f, 0.110f, 0.135f, 0.96f);
+            }
 
             Button btn = btnObj.GetComponent<Button>();
             ColorBlock cb = btn.colors;
-            cb.highlightedColor = new Color(1.15f, 1.12f, 1.05f, 1f);
-            cb.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+            cb.normalColor = new Color(0.95f, 0.95f, 0.97f, 1f);
+            cb.highlightedColor = Color.white;
+            cb.selectedColor = Color.white;
+            cb.pressedColor = new Color(0.84f, 0.80f, 0.74f, 1f);
+            cb.colorMultiplier = 1f;
+            cb.fadeDuration = 0.08f;
             btn.colors = cb;
 
-            label = CreateTmpText(
+            TMP_FontAsset btnFont = _fontDisplay != null ? _fontDisplay : _fontBody;
+            label = CreateZoneTmpText(
                 btnObj.transform,
                 "Label",
-                _fontDisplay != null ? _fontDisplay : _fontBody,
-                16f,
-                new Color(0.95f, 0.90f, 0.78f, 1f),
+                btnFont,
+                minFontSize: 16f,
+                maxFontSize: 20f,
+                new Color(0.953f, 0.925f, 0.855f, 1f),
                 TextAlignmentOptions.Center,
                 Vector2.zero, Vector2.one,
-                Vector2.zero, Vector2.zero);
+                padX: 12f);
+            bool btnFontBold = btnFont != null && btnFont.name.IndexOf("Bold", System.StringComparison.OrdinalIgnoreCase) >= 0;
+            label.fontStyle = btnFontBold ? FontStyles.Normal : FontStyles.Bold;
+            label.characterSpacing = 2.0f;
 
             return btn;
         }

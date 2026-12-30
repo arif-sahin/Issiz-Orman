@@ -13,16 +13,16 @@ namespace IssizOrman.Audio
         [SerializeField] private float maxSpawnRadius = 26f;
 
         [Header("Timing")]
-        [SerializeField] private float initialDelayMin = 6f;
-        [SerializeField] private float initialDelayMax = 10f;
-        [SerializeField] private float minInterval = 10f;
-        [SerializeField] private float maxInterval = 18f;
+        [SerializeField] private float initialDelayMin = 14f;
+        [SerializeField] private float initialDelayMax = 24f;
+        [SerializeField] private float minInterval = 28f;
+        [SerializeField] private float maxInterval = 46f;
 
         [Header("Distant Howl Feel")]
-        [Range(0f, 1f)] [SerializeField] private float minVolume = 0.24f;
-        [Range(0f, 1f)] [SerializeField] private float maxVolume = 0.38f;
-        [SerializeField] private float minPitch = 0.82f;
-        [SerializeField] private float maxPitch = 1.08f;
+        [Range(0f, 1f)] [SerializeField] private float minVolume = 0.16f;
+        [Range(0f, 1f)] [SerializeField] private float maxVolume = 0.28f;
+        [SerializeField] private float minPitch = 0.88f;
+        [SerializeField] private float maxPitch = 1.06f;
 
         private float _timer;
 

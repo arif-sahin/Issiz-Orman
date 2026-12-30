@@ -36,52 +36,46 @@ MonoBehaviour:
     arcDegrees: 120
     sweepSign: 1
     lungeDistance: 0.24
-    lungeDuration: 0.085
+    lungeDuration: 0.08
     hitStopDuration: 0.04
     knockbackScale: 1
     deferredKnockbackDistance: 0.24
-    fallbackSwingStart: 0.09
-    fallbackHitImpact: 0.17
-    fallbackSwingEnd: 0.27
-    fallbackComboCancel: 0.31
-    maxSafetyDuration: 0.6
+    fallbackSwingStart: 0.11
+    fallbackHitImpact: 0.155
+    fallbackSwingEnd: 0.225
+    fallbackComboCancel: 0.285
+    maxSafetyDuration: 0.48
   - baseDamage: 29
     rangeBonus: 0.12
     arcDegrees: 135
     sweepSign: -1
     lungeDistance: 0.28
-    lungeDuration: 0.09
+    lungeDuration: 0.085
     hitStopDuration: 0.048
     knockbackScale: 1.18
     deferredKnockbackDistance: 0.32
-    fallbackSwingStart: 0.1
-    fallbackHitImpact: 0.19
-    fallbackSwingEnd: 0.29
-    fallbackComboCancel: 0.33
-    maxSafetyDuration: 0.64
+    fallbackSwingStart: 0.115
+    fallbackHitImpact: 0.165
+    fallbackSwingEnd: 0.235
+    fallbackComboCancel: 0.3
+    maxSafetyDuration: 0.5
   - baseDamage: 44
     rangeBonus: 0.28
     arcDegrees: 155
     sweepSign: 1
     lungeDistance: 0.42
     lungeDuration: 0.1
-    hitStopDuration: 0.068
+    hitStopDuration: 0.072
     knockbackScale: 1.8
     deferredKnockbackDistance: 0.58
-    fallbackSwingStart: 0.12
-    fallbackHitImpact: 0.22
-    fallbackSwingEnd: 0.34
-    fallbackComboCancel: 0.39
-    maxSafetyDuration: 0.72
+    fallbackSwingStart: 0.175
+    fallbackHitImpact: 0.23
+    fallbackSwingEnd: 0.315
+    fallbackComboCancel: 0.375
+    maxSafetyDuration: 0.64
   hasSlashVfx: 1
-  slashArcColor: {r: 0.46, g: 0.6, b: 0.64, a: 0.42}
-  finisherSlashColor: {r: 0.64, g: 0.44, b: 0.22, a: 0.44}
-  swingClips:
-  - {fileID: 8300000, guid: 776855e7e9fae974f95d53089ad61a86, type: 3}
-  - {fileID: 8300000, guid: ad565ed977b8bc24dbc3e7b0f65f02c9, type: 3}
-  - {fileID: 8300000, guid: 6776469d8daf5d249b008cba7490a2d8, type: 3}
-  hitClips:
-  - {fileID: 8300000, guid: 0a0019f83148cb34296c55c3b15fc5df, type: 3}
-  - {fileID: 8300000, guid: 8e6d71703cfae614f9decd695b058d9a, type: 3}
-  - {fileID: 8300000, guid: 4166ae39f719fdb4789281d331eec44f, type: 3}
-  equipClip: {fileID: 8300000, guid: 93a41abde14aa504ea83bf9495c74bd6, type: 3}
+  slashArcColor: {r: 0.54, g: 0.6, b: 0.64, a: 0.42}
+  finisherSlashColor: {r: 0.64, g: 0.46, b: 0.24, a: 0.45}
+  swingClips: []
+  hitClips: []
+  equipClip: {fileID: 0}

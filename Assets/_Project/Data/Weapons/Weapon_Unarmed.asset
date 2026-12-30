@@ -76,10 +76,6 @@ MonoBehaviour:
   hasSlashVfx: 0
   slashArcColor: {r: 0.42, g: 0.48, b: 0.52, a: 0.25}
   finisherSlashColor: {r: 0.5, g: 0.55, b: 0.58, a: 0.28}
-  swingClips:
-  - {fileID: 8300000, guid: 6cd2015480b870f4faa28b4a4de59a10, type: 3}
-  - {fileID: 8300000, guid: b90a25a5ba7540e4690f2d4d26c316c5, type: 3}
-  hitClips:
-  - {fileID: 8300000, guid: 0a0019f83148cb34296c55c3b15fc5df, type: 3}
-  - {fileID: 8300000, guid: 8e6d71703cfae614f9decd695b058d9a, type: 3}
+  swingClips: []
+  hitClips: []
   equipClip: {fileID: 0}

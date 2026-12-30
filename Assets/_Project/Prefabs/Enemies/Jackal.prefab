@@ -47,6 +47,7 @@ GameObject:
   - component: {fileID: 8692617771359181165}
   - component: {fileID: 6704166336947092346}
   - component: {fileID: 1088545366524456257}
+  - component: {fileID: 8541360758453745037}
   m_Layer: 8
   m_Name: Jackal
   m_TagString: Enemy
@@ -184,6 +185,8 @@ MonoBehaviour:
   lungeHitRadius: 1.15
   flankPreferredDistance: 4.2
   stopBeforePlayerRadius: 0.92
+  reactiveDisengageChance: 0.55
+  reactiveDisengageCooldown: 3.5
   offMeshJumpDuration: 0.45
   offMeshJumpArcHeight: 1.2
   stuckCheckInterval: 0.55
@@ -192,6 +195,7 @@ MonoBehaviour:
   pounceMaxRange: 4.6
   alphaDoubleBiteRange: 2.8
   alphaLeapMaxRange: 5.6
+  alphaArenaRadius: 11.5
   bossShockwaveRadius: 5.2
   bossShockwaveTelegraph: 0.75
   bossCommandHowlCooldown: 14
@@ -202,6 +206,25 @@ MonoBehaviour:
   potionItem: {fileID: 11400000, guid: 78bc05d84c4d92648a8eb2f8fe6255d7, type: 2}
   relicItem: {fileID: 11400000, guid: da3dc9b0b25e52f4f8da711026d96ec2, type: 2}
   softGlowParticleTexture: {fileID: 2800000, guid: 10140a682b2f4384dbc2b22d81e79aa4, type: 3}
+--- !u!114 &8541360758453745037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2222382511468182457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5222dc13ed4ad88489ba736172e08096, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.AI.EnemySimulationLod
+  alwaysAnimateRadius: 30
+  sleepEnterRadius: 105
+  sleepExitWakeRadius: 92
+  allowFarDistanceSleep: 1
+  neverSleepBossOrDamaged: 1
+  isBossEnemy: 0
+  checkIntervalFrames: 8
 --- !u!1 &2931690662497442916
 GameObject:
   m_ObjectHideFlags: 0
@@ -329,6 +352,7 @@ GameObject:
   - component: {fileID: 1281449425152119915}
   - component: {fileID: 3081197210878169614}
   - component: {fileID: 51603370219235788}
+  - component: {fileID: 1744713905578403101}
   m_Layer: 8
   m_Name: GroundShadowDisc
   m_TagString: Untagged
@@ -408,6 +432,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1744713905578403101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5175572563628615544}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 644debc0b7d33d043af3caab53baa000, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.GPUDriven.Runtime::UnityEngine.Rendering.DisallowGPUDrivenRendering
+  m_applyToChildrenRecursively: 0
 --- !u!1 &6429318881888141182
 GameObject:
   m_ObjectHideFlags: 0
@@ -466,6 +503,8 @@ MonoBehaviour:
   receiveShadows: 1
   swordTipSocket: {fileID: 0}
   swordBaseSocket: {fileID: 0}
+  weaponMountSocket: {fileID: 0}
+  offHandMountSocket: {fileID: 0}
   slashOriginTransform: {fileID: 0}
   fallbackSwordTipLocalOffset: {x: 0.42, y: 1.08, z: 1.15}
   fallbackSwordBaseLocalOffset: {x: 0.3, y: 1, z: 0.36}

@@ -11,16 +11,24 @@ namespace IssizOrman.Player
     public class PlayerInteractor : MonoBehaviour
     {
         [Header("Interaction Scan")]
-        public float interactRange = 2.8f;
+        public float interactRange = 3.1f;
         public LayerMask interactableLayerMask = ~0;
+        [Tooltip("Always include Default and Interactable layers so handcrafted scene objects never silently miss [E] prompts.")]
+        public bool alwaysIncludeDefaultAndInteractableLayers = true;
         public float scanInterval = 0.08f;
         public Vector3 scanOffset = new Vector3(0f, 0.8f, 0f);
 
         public IInteractable CurrentTarget { get; private set; }
         public event Action<IInteractable> OnTargetChanged;
 
-        private readonly Collider[] _overlapBuffer = new Collider[48];
+        private readonly Collider[] _overlapBuffer = new Collider[128];
         private float _scanTimer;
+        private int _interactableLayerIndex = -1;
+
+        private void Awake()
+        {
+            _interactableLayerIndex = LayerMask.NameToLayer("Interactable");
+        }
 
         private void Update()
         {
@@ -55,6 +63,24 @@ namespace IssizOrman.Player
             }
         }
 
+        private int ResolveEffectiveLayerMask()
+        {
+            int mask = interactableLayerMask.value;
+            if (mask == 0)
+                mask = ~0;
+
+            if (alwaysIncludeDefaultAndInteractableLayers)
+            {
+                mask |= (1 << 0); // Default layer
+                if (_interactableLayerIndex < 0)
+                    _interactableLayerIndex = LayerMask.NameToLayer("Interactable");
+                if (_interactableLayerIndex >= 0)
+                    mask |= (1 << _interactableLayerIndex);
+            }
+
+            return mask;
+        }
+
         private void ScanForNearestInteractable()
         {
             Vector3 origin = transform.position + scanOffset;
@@ -62,7 +88,7 @@ namespace IssizOrman.Player
                 origin,
                 interactRange,
                 _overlapBuffer,
-                interactableLayerMask,
+                ResolveEffectiveLayerMask(),
                 QueryTriggerInteraction.Collide
             );
 

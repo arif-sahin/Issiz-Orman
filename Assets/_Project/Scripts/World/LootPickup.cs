@@ -41,6 +41,7 @@ namespace IssizOrman.World
         private void Awake()
         {
             _mpb = new MaterialPropertyBlock();
+            GpuResidentOptOut.Exclude(glowRenderer);
             _phaseOffset = Random.Range(0f, Mathf.PI * 2f);
 
             if (visualRoot != null)

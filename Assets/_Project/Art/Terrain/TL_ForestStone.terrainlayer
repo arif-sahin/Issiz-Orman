@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1953259897 &8574412962073106934
+TerrainLayer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: TL_ForestStone
+  m_DiffuseTexture: {fileID: 2800000, guid: 88bd1f5e1c492fa4d8e1dbd21c972613, type: 3}
+  m_NormalMapTexture: {fileID: 2800000, guid: cc05d6e6c249e2d48b40deba4621a685, type: 3}
+  m_MaskMapTexture: {fileID: 0}
+  m_TileSize: {x: 4.4, y: 4.4}
+  m_TileOffset: {x: 0, y: 0}
+  m_Specular: {r: 0.05, g: 0.05, b: 0.05, a: 1}
+  m_Metallic: 0
+  m_Smoothness: 0.12
+  m_NormalScale: 0.9
+  m_DiffuseRemapMin: {x: 0, y: 0, z: 0, w: 0}
+  m_DiffuseRemapMax: {x: 1, y: 1, z: 1, w: 0.14}
+  m_MaskMapRemapMin: {x: 0, y: 0, z: 0, w: 0}
+  m_MaskMapRemapMax: {x: 1, y: 1, z: 1, w: 1}
+  m_SmoothnessSource: 1

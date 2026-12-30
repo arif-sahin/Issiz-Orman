@@ -62,6 +62,7 @@ namespace IssizOrman.World
         private void Awake()
         {
             _mpb = new MaterialPropertyBlock();
+            GpuResidentOptOut.Exclude(runeRenderer);
             _phaseOffset = (transform.position.x + transform.position.z) * 0.41f;
 
             if (shrineGlowLight == null)
@@ -322,6 +323,7 @@ namespace IssizOrman.World
 
             if (runeRenderer != null)
             {
+                if (_mpb == null) _mpb = new MaterialPropertyBlock();
                 runeRenderer.GetPropertyBlock(_mpb);
                 _mpb.SetColor(BaseColorId, targetColor);
                 _mpb.SetColor(ColorId, targetColor);

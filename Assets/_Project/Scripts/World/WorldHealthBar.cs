@@ -25,6 +25,7 @@ namespace IssizOrman.World
         private void Awake()
         {
             _mpb = new MaterialPropertyBlock();
+            GpuResidentOptOut.Exclude(fillRenderer);
 
             if (targetHealth == null)
             {
@@ -45,6 +46,7 @@ namespace IssizOrman.World
 
         private void OnEnable()
         {
+            _cachedCamera = Camera.main;
             if (targetHealth == null)
             {
                 targetHealth = GetComponentInParent<HealthComponent>();
@@ -77,13 +79,18 @@ namespace IssizOrman.World
         {
             if (_cachedCamera == null)
             {
-                _cachedCamera = Camera.main;
+                ResolveMainCamera();
             }
 
             if (_cachedCamera != null)
             {
                 transform.rotation = _cachedCamera.transform.rotation;
             }
+        }
+
+        private void ResolveMainCamera()
+        {
+            _cachedCamera = Camera.main;
         }
 
         private void HandleHealthChanged(int current, int max)

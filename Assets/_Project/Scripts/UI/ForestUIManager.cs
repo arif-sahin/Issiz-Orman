@@ -137,6 +137,16 @@ namespace IssizOrman.UI
         private Text _continueButtonLabel;
         private Button _mainMenuLangButton;
         private Text _mainMenuLangLabel;
+        private RectTransform _menuActionSeparator;
+        private Text _mainMenuControlsHintText;
+        private Text _mainMenuVersionText;
+        private bool _mainMenuStyledModern;
+        private Texture2D _menuLeftScrimTex;
+        private Sprite _menuLeftScrimSprite;
+        private Texture2D _menuBottomScrimTex;
+        private Sprite _menuBottomScrimSprite;
+        private Texture2D _menuFadeRightTex;
+        private Sprite _menuFadeRightSprite;
         private Text _pauseTitleText;
         private Button _pauseSaveButton;
         private Text _pauseSaveLabel;
@@ -217,6 +227,7 @@ namespace IssizOrman.UI
         private bool _isKutShrineModalOpen;
 
         public bool IsKutShrineModalOpen => _isKutShrineModalOpen;
+        public bool ExternalMainMenuManaged { get; set; }
 
         private static readonly Color VictoryTitleColor = new Color(0.851f, 0.608f, 0.263f, 1f); // #D99B43
         private static readonly Color DefeatTitleColor = new Color(0.788f, 0.231f, 0.196f, 1f);  // #C93B32
@@ -312,6 +323,7 @@ namespace IssizOrman.UI
 
             UnsubscribeEvents();
             UnbindButtons();
+            ReleaseMenuProceduralAssets();
         }
 
         // =====================================================================
@@ -823,7 +835,7 @@ namespace IssizOrman.UI
         /// </summary>
         private void BuildBilingualAndSaveMenuWidgets()
         {
-            // 1. Main Menu Card (Continue, New Game/Enter Forest, TR/EN Language, Audio Mute, Quit)
+            // 1. Modern Frameless PC Main Menu (Continue, New Game/Enter Forest, TR/EN Language, Audio, Quit)
             if (mainMenuPanel != null && startButton != null)
             {
                 Transform cardTf = startButton.transform.parent;
@@ -840,12 +852,12 @@ namespace IssizOrman.UI
                             "ContinueButton",
                             "DEVAM ET",
                             _fontDisplayBold,
-                            21,
-                            _spBtnPrimary != null ? _spBtnPrimary : _spBtnIron,
+                            26,
+                            null,
                             BoneTextColor,
-                            new Vector2(0.5f, 0.48f),
-                            new Vector2(0.5f, 0.48f),
-                            new Vector2(340f, 54f),
+                            new Vector2(0f, 0.5f),
+                            new Vector2(0f, 0.5f),
+                            new Vector2(420f, 54f),
                             Vector2.zero,
                             out _continueButtonLabel
                         );
@@ -857,14 +869,14 @@ namespace IssizOrman.UI
                             cardTf,
                             "SaveSummaryText",
                             string.Empty,
-                            _fontBodyBold,
-                            15,
-                            DefaultRuneColor,
-                            TextAnchor.MiddleCenter,
-                            new Vector2(0.06f, 0.56f),
-                            new Vector2(0.94f, 0.625f),
-                            Vector2.zero,
-                            Vector2.zero,
+                            _fontBodyRegular,
+                            16,
+                            new Color(0.608f, 0.788f, 0.769f, 0.95f),
+                            TextAnchor.MiddleLeft,
+                            new Vector2(0f, 0.5f),
+                            new Vector2(0f, 0.5f),
+                            new Vector2(520f, 28f),
+                            new Vector2(0f, 92f),
                             addShadow: true
                         );
                     }
@@ -874,15 +886,15 @@ namespace IssizOrman.UI
                         _mainMenuLangButton = CreateForgedButtonObject(
                             cardTf,
                             "MainMenuLangButton",
-                            "DİL: TR",
-                            _fontDisplayBold,
-                            15,
-                            _spBtnIron != null ? _spBtnIron : _spBtnPrimary,
+                            "DİL  ·  TÜRKÇE",
+                            _fontBodyBold,
+                            18,
+                            null,
                             BoneTextColor,
-                            new Vector2(0.5f, 0.24f),
-                            new Vector2(0.5f, 0.24f),
-                            new Vector2(164f, 44f),
-                            new Vector2(-88f, 0f),
+                            new Vector2(0f, 0.5f),
+                            new Vector2(0f, 0.5f),
+                            new Vector2(360f, 40f),
+                            Vector2.zero,
                             out _mainMenuLangLabel
                         );
                     }
@@ -892,18 +904,20 @@ namespace IssizOrman.UI
                         muteAudioButton = CreateForgedButtonObject(
                             cardTf,
                             "MainMenuMuteButton",
-                            "SES: AÇIK",
-                            _fontDisplayBold,
-                            15,
-                            _spBtnIron != null ? _spBtnIron : _spBtnPrimary,
+                            "SES  ·  AÇIK",
+                            _fontBodyBold,
+                            18,
+                            null,
                             BoneTextColor,
-                            new Vector2(0.5f, 0.24f),
-                            new Vector2(0.5f, 0.24f),
-                            new Vector2(164f, 44f),
-                            new Vector2(88f, 0f),
+                            new Vector2(0f, 0.5f),
+                            new Vector2(0f, 0.5f),
+                            new Vector2(360f, 40f),
+                            Vector2.zero,
                             out muteAudioLabel
                         );
                     }
+
+                    StyleModernPcMainMenu(cardTf);
                 }
             }
 
@@ -975,13 +989,527 @@ namespace IssizOrman.UI
                 }
             }
 
-            // 3. Inventory Title lookup
+            // 3. Inventory Title lookup (supports both PF_GameUICanvas InvTitle & ForestCanvas InventoryTitle)
             if (inventoryPanel != null)
             {
                 Transform invTitleTf = FindDeepChild(inventoryPanel.transform, "InvTitle");
+                if (invTitleTf == null)
+                    invTitleTf = FindDeepChild(inventoryPanel.transform, "InventoryTitle");
                 if (invTitleTf != null)
                     _invTitleText = invTitleTf.GetComponent<Text>();
             }
+        }
+
+        private void EnsureMenuProceduralAssets()
+        {
+            if (_menuLeftScrimSprite == null)
+            {
+                const int w = 128;
+                _menuLeftScrimTex = new Texture2D(w, 2, TextureFormat.RGBA32, false)
+                {
+                    name = "MenuLeftScrim_RuntimeTex",
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear
+                };
+                Color[] pixels = new Color[w * 2];
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1);
+                    float alpha;
+                    if (u <= 0.18f)
+                    {
+                        alpha = 0.88f;
+                    }
+                    else if (u <= 0.44f)
+                    {
+                        float t = Mathf.SmoothStep(0f, 1f, (u - 0.18f) / 0.26f);
+                        alpha = Mathf.Lerp(0.88f, 0.20f, t);
+                    }
+                    else if (u <= 0.62f)
+                    {
+                        float t = Mathf.SmoothStep(0f, 1f, (u - 0.44f) / 0.18f);
+                        alpha = Mathf.Lerp(0.20f, 0f, t);
+                    }
+                    else
+                    {
+                        alpha = 0f;
+                    }
+
+                    Color c = new Color(0.027f, 0.043f, 0.062f, alpha);
+                    pixels[x] = c;
+                    pixels[w + x] = c;
+                }
+                _menuLeftScrimTex.SetPixels(pixels);
+                _menuLeftScrimTex.Apply(false, false);
+                _menuLeftScrimSprite = Sprite.Create(_menuLeftScrimTex, new Rect(0f, 0f, w, 2f), new Vector2(0.5f, 0.5f), 100f);
+            }
+
+            if (_menuBottomScrimSprite == null)
+            {
+                const int h = 32;
+                _menuBottomScrimTex = new Texture2D(2, h, TextureFormat.RGBA32, false)
+                {
+                    name = "MenuBottomScrim_RuntimeTex",
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear
+                };
+                Color[] pixels = new Color[2 * h];
+                for (int y = 0; y < h; y++)
+                {
+                    float v = y / (float)(h - 1);
+                    float alpha = Mathf.Lerp(0.56f, 0f, Mathf.SmoothStep(0f, 1f, v));
+                    Color c = new Color(0.024f, 0.036f, 0.052f, alpha);
+                    pixels[y * 2] = c;
+                    pixels[y * 2 + 1] = c;
+                }
+                _menuBottomScrimTex.SetPixels(pixels);
+                _menuBottomScrimTex.Apply(false, false);
+                _menuBottomScrimSprite = Sprite.Create(_menuBottomScrimTex, new Rect(0f, 0f, 2f, h), new Vector2(0.5f, 0.5f), 100f);
+            }
+
+            if (_menuFadeRightSprite == null)
+            {
+                const int w = 64;
+                _menuFadeRightTex = new Texture2D(w, 2, TextureFormat.RGBA32, false)
+                {
+                    name = "MenuFadeRight_RuntimeTex",
+                    wrapMode = TextureWrapMode.Clamp,
+                    filterMode = FilterMode.Bilinear
+                };
+                Color[] pixels = new Color[w * 2];
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)(w - 1);
+                    float alpha = Mathf.Pow(1f - u, 1.65f);
+                    Color c = new Color(1f, 1f, 1f, alpha);
+                    pixels[x] = c;
+                    pixels[w + x] = c;
+                }
+                _menuFadeRightTex.SetPixels(pixels);
+                _menuFadeRightTex.Apply(false, false);
+                _menuFadeRightSprite = Sprite.Create(_menuFadeRightTex, new Rect(0f, 0f, w, 2f), new Vector2(0.5f, 0.5f), 100f);
+            }
+        }
+
+        private void ReleaseMenuProceduralAssets()
+        {
+            if (_menuLeftScrimSprite != null) { Destroy(_menuLeftScrimSprite); _menuLeftScrimSprite = null; }
+            if (_menuLeftScrimTex != null) { Destroy(_menuLeftScrimTex); _menuLeftScrimTex = null; }
+            if (_menuBottomScrimSprite != null) { Destroy(_menuBottomScrimSprite); _menuBottomScrimSprite = null; }
+            if (_menuBottomScrimTex != null) { Destroy(_menuBottomScrimTex); _menuBottomScrimTex = null; }
+            if (_menuFadeRightSprite != null) { Destroy(_menuFadeRightSprite); _menuFadeRightSprite = null; }
+            if (_menuFadeRightTex != null) { Destroy(_menuFadeRightTex); _menuFadeRightTex = null; }
+        }
+
+        private void StyleModernPcMainMenu(Transform cardTf)
+        {
+            if (mainMenuPanel == null || cardTf == null)
+                return;
+
+            EnsureMenuProceduralAssets();
+            _mainMenuStyledModern = true;
+
+            // Replace flat dimming overlay on MainMenuPanel with soft atmospheric left + bottom scrims
+            Image panelImg = mainMenuPanel.GetComponent<Image>();
+            if (panelImg != null)
+            {
+                panelImg.sprite = null;
+                panelImg.color = Color.clear;
+                panelImg.raycastTarget = false;
+            }
+
+            if (mainMenuPanel.transform.Find("MainMenuLeftScrim") == null)
+            {
+                GameObject leftScrim = new GameObject("MainMenuLeftScrim");
+                leftScrim.transform.SetParent(mainMenuPanel.transform, false);
+                leftScrim.transform.SetSiblingIndex(0);
+                RectTransform lrt = leftScrim.AddComponent<RectTransform>();
+                lrt.anchorMin = Vector2.zero;
+                lrt.anchorMax = Vector2.one;
+                lrt.offsetMin = Vector2.zero;
+                lrt.offsetMax = Vector2.zero;
+                Image limg = leftScrim.AddComponent<Image>();
+                limg.sprite = _menuLeftScrimSprite;
+                limg.color = Color.white;
+                limg.raycastTarget = false;
+            }
+
+            if (mainMenuPanel.transform.Find("MainMenuBottomScrim") == null)
+            {
+                GameObject bottomScrim = new GameObject("MainMenuBottomScrim");
+                bottomScrim.transform.SetParent(mainMenuPanel.transform, false);
+                bottomScrim.transform.SetSiblingIndex(1);
+                RectTransform brt = bottomScrim.AddComponent<RectTransform>();
+                brt.anchorMin = new Vector2(0f, 0f);
+                brt.anchorMax = new Vector2(1f, 0.16f);
+                brt.offsetMin = Vector2.zero;
+                brt.offsetMax = Vector2.zero;
+                Image bimg = bottomScrim.AddComponent<Image>();
+                bimg.sprite = _menuBottomScrimSprite;
+                bimg.color = Color.white;
+                bimg.raycastTarget = false;
+            }
+
+            // Convert TitleCard from heavy opaque stone box to a clean frameless left editorial column
+            Image cardImg = cardTf.GetComponent<Image>();
+            if (cardImg != null)
+            {
+                cardImg.enabled = false;
+            }
+
+            if (cardTf != mainMenuPanel.transform && cardTf is RectTransform cardRt)
+            {
+                cardRt.anchorMin = new Vector2(0f, 0f);
+                cardRt.anchorMax = new Vector2(0f, 1f);
+                cardRt.pivot = new Vector2(0f, 0.5f);
+                cardRt.anchoredPosition = new Vector2(104f, 0f);
+                cardRt.sizeDelta = new Vector2(580f, 0f);
+            }
+
+            // Eyebrow caption (TitleSub) sitting cleanly ABOVE TitleMain
+            Transform subTf = cardTf.Find("TitleSub");
+            if (subTf != null)
+            {
+                if (subTf is RectTransform subRt)
+                {
+                    subRt.anchorMin = new Vector2(0f, 0.5f);
+                    subRt.anchorMax = new Vector2(0f, 0.5f);
+                    subRt.pivot = new Vector2(0f, 0.5f);
+                    subRt.anchoredPosition = new Vector2(3f, 270f);
+                    subRt.sizeDelta = new Vector2(560f, 32f);
+                }
+                Text subTxt = subTf.GetComponent<Text>();
+                if (subTxt != null)
+                {
+                    subTxt.font = _fontBodyBold;
+                    subTxt.fontSize = 17;
+                    subTxt.resizeTextForBestFit = false;
+                    subTxt.alignment = TextAnchor.MiddleLeft;
+                    subTxt.color = new Color(0.522f, 0.800f, 0.776f, 0.94f); // crisp Orhun turquoise
+                    subTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    subTxt.verticalOverflow = VerticalWrapMode.Overflow;
+                    _mainTitleSubText = subTxt;
+                }
+            }
+
+            // Hero Display Title (TitleMain) — generous Cinzel serif floating cleanly over left scrim
+            Transform mainTf = cardTf.Find("TitleMain");
+            if (mainTf != null)
+            {
+                if (mainTf is RectTransform mainRt)
+                {
+                    mainRt.anchorMin = new Vector2(0f, 0.5f);
+                    mainRt.anchorMax = new Vector2(0f, 0.5f);
+                    mainRt.pivot = new Vector2(0f, 0.5f);
+                    mainRt.anchoredPosition = new Vector2(-2f, 206f);
+                    mainRt.sizeDelta = new Vector2(720f, 120f);
+                }
+                Text mainTxt = mainTf.GetComponent<Text>();
+                if (mainTxt != null)
+                {
+                    mainTxt.font = _fontDisplayBold;
+                    mainTxt.fontSize = 70;
+                    mainTxt.resizeTextForBestFit = false;
+                    mainTxt.alignment = TextAnchor.MiddleLeft;
+                    mainTxt.color = new Color(0.965f, 0.945f, 0.898f, 1f); // luminous parchment ivory
+                    mainTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    mainTxt.verticalOverflow = VerticalWrapMode.Overflow;
+                    Shadow sh = mainTxt.GetComponent<Shadow>();
+                    if (sh == null)
+                        sh = mainTxt.gameObject.AddComponent<Shadow>();
+                    sh.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                    sh.effectDistance = new Vector2(0f, -3.5f);
+                }
+            }
+
+            // Minimalist bronze-gradient hairline divider + subtle turquoise diamond cap
+            Transform divTf = cardTf.Find("TitleDivider");
+            if (divTf != null)
+            {
+                if (divTf is RectTransform divRt)
+                {
+                    divRt.anchorMin = new Vector2(0f, 0.5f);
+                    divRt.anchorMax = new Vector2(0f, 0.5f);
+                    divRt.pivot = new Vector2(0f, 0.5f);
+                    divRt.anchoredPosition = new Vector2(16f, 146f);
+                    divRt.sizeDelta = new Vector2(310f, 2f);
+                }
+                Image divImg = divTf.GetComponent<Image>();
+                if (divImg != null)
+                {
+                    divImg.sprite = _menuFadeRightSprite;
+                    divImg.type = Image.Type.Simple;
+                    divImg.preserveAspect = false;
+                    divImg.color = new Color(0.86f, 0.68f, 0.36f, 0.84f);
+                    divImg.raycastTarget = false;
+                }
+
+                Transform existingCap = cardTf.Find("TitleDiamondCap");
+                if (existingCap == null)
+                {
+                    GameObject cap = new GameObject("TitleDiamondCap");
+                    cap.transform.SetParent(cardTf, false);
+                    RectTransform crt = cap.AddComponent<RectTransform>();
+                    crt.anchorMin = new Vector2(0f, 0.5f);
+                    crt.anchorMax = new Vector2(0f, 0.5f);
+                    crt.pivot = new Vector2(0.5f, 0.5f);
+                    crt.anchoredPosition = new Vector2(4f, 146f);
+                    crt.sizeDelta = new Vector2(7f, 7f);
+                    crt.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                    Image cimg = cap.AddComponent<Image>();
+                    cimg.sprite = _spSolidFill;
+                    cimg.color = new Color(0.522f, 0.800f, 0.776f, 0.95f);
+                    cimg.raycastTarget = false;
+                }
+            }
+
+            // Thin subtle separator between Play actions and Settings toggles
+            if (_menuActionSeparator == null)
+            {
+                GameObject sep = new GameObject("MenuActionSeparator");
+                sep.transform.SetParent(cardTf, false);
+                _menuActionSeparator = sep.AddComponent<RectTransform>();
+                _menuActionSeparator.anchorMin = new Vector2(0f, 0.5f);
+                _menuActionSeparator.anchorMax = new Vector2(0f, 0.5f);
+                _menuActionSeparator.pivot = new Vector2(0f, 0.5f);
+                _menuActionSeparator.sizeDelta = new Vector2(210f, 1f);
+                Image simg = sep.AddComponent<Image>();
+                simg.sprite = _menuFadeRightSprite;
+                simg.color = new Color(0.82f, 0.85f, 0.88f, 0.24f);
+                simg.raycastTarget = false;
+            }
+
+            // Bottom-left subtle controls hint bar
+            if (_mainMenuControlsHintText == null)
+            {
+                _mainMenuControlsHintText = CreateTextObject(
+                    mainMenuPanel.transform,
+                    "MainMenuControlsHint",
+                    string.Empty,
+                    _fontBodyRegular,
+                    16,
+                    new Color(0.68f, 0.73f, 0.77f, 0.88f),
+                    TextAnchor.MiddleLeft,
+                    new Vector2(0f, 0f),
+                    new Vector2(0f, 0f),
+                    new Vector2(1240f, 34f),
+                    new Vector2(104f, 36f),
+                    addShadow: true
+                );
+                _mainMenuControlsHintText.rectTransform.pivot = new Vector2(0f, 0f);
+                _mainMenuControlsHintText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                _mainMenuControlsHintText.verticalOverflow = VerticalWrapMode.Overflow;
+            }
+
+            // Bottom-right quiet studio & version stamp
+            if (_mainMenuVersionText == null)
+            {
+                _mainMenuVersionText = CreateTextObject(
+                    mainMenuPanel.transform,
+                    "MainMenuVersionStamp",
+                    "BÖRÜ STÜDYO  ·  DEMO v0.2",
+                    _fontBodyRegular,
+                    15,
+                    new Color(0.60f, 0.65f, 0.70f, 0.78f),
+                    TextAnchor.MiddleRight,
+                    new Vector2(1f, 0f),
+                    new Vector2(1f, 0f),
+                    new Vector2(360f, 32f),
+                    new Vector2(-64f, 36f),
+                    addShadow: true
+                );
+                _mainMenuVersionText.rectTransform.pivot = new Vector2(1f, 0f);
+                _mainMenuVersionText.verticalOverflow = VerticalWrapMode.Overflow;
+            }
+
+            // Convert all 5 Main Menu buttons to clean frameless PC typography rows
+            ConfigureFramelessMenuButton(
+                _continueButton, _fontDisplayBold, 28,
+                normalColor: new Color(0.965f, 0.941f, 0.890f, 1f),
+                hoverColor: new Color(1f, 0.988f, 0.950f, 1f),
+                accentColor: new Color(0.90f, 0.69f, 0.34f, 1f),
+                washColor: new Color(0.90f, 0.71f, 0.38f, 0.19f),
+                restingAccentAlpha: 0.92f,
+                restOffsetX: 20f
+            );
+            ConfigureFramelessMenuButton(
+                startButton, _fontDisplayBold, 28,
+                normalColor: new Color(0.965f, 0.941f, 0.890f, 1f),
+                hoverColor: new Color(1f, 0.988f, 0.950f, 1f),
+                accentColor: new Color(0.90f, 0.69f, 0.34f, 1f),
+                washColor: new Color(0.90f, 0.71f, 0.38f, 0.19f),
+                restingAccentAlpha: 0.92f,
+                restOffsetX: 20f
+            );
+            ConfigureFramelessMenuButton(
+                _mainMenuLangButton, _fontBodyBold, 20,
+                normalColor: new Color(0.76f, 0.80f, 0.84f, 0.96f),
+                hoverColor: new Color(0.97f, 0.98f, 0.99f, 1f),
+                accentColor: new Color(0.522f, 0.800f, 0.776f, 1f),
+                washColor: new Color(0.522f, 0.800f, 0.776f, 0.14f),
+                restingAccentAlpha: 0f,
+                restOffsetX: 18f
+            );
+            ConfigureFramelessMenuButton(
+                muteAudioButton, _fontBodyBold, 20,
+                normalColor: new Color(0.76f, 0.80f, 0.84f, 0.96f),
+                hoverColor: new Color(0.97f, 0.98f, 0.99f, 1f),
+                accentColor: new Color(0.522f, 0.800f, 0.776f, 1f),
+                washColor: new Color(0.522f, 0.800f, 0.776f, 0.14f),
+                restingAccentAlpha: 0f,
+                restOffsetX: 18f
+            );
+            ConfigureFramelessMenuButton(
+                quitButton, _fontDisplayBold, 19,
+                normalColor: new Color(0.66f, 0.69f, 0.73f, 0.94f),
+                hoverColor: new Color(0.95f, 0.62f, 0.52f, 1f),
+                accentColor: new Color(0.88f, 0.46f, 0.36f, 1f),
+                washColor: new Color(0.88f, 0.46f, 0.36f, 0.14f),
+                restingAccentAlpha: 0f,
+                restOffsetX: 18f
+            );
+        }
+
+        private void ConfigureFramelessMenuButton(
+            Button btn,
+            Font font,
+            int fontSize,
+            Color normalColor,
+            Color hoverColor,
+            Color accentColor,
+            Color washColor,
+            float restingAccentAlpha,
+            float restOffsetX)
+        {
+            if (btn == null)
+                return;
+
+            // Remove heavy gold/iron frame background; retain transparent hit area for clicks & hover
+            btn.transition = Selectable.Transition.None;
+            if (btn.image != null)
+            {
+                btn.image.sprite = null;
+                btn.image.color = new Color(0f, 0f, 0f, 0.001f);
+                btn.image.raycastTarget = true;
+            }
+
+            // Soft left-to-right hover wash strip (invisible at rest)
+            Transform washTf = btn.transform.Find("HoverWash");
+            Image washImg;
+            if (washTf == null)
+            {
+                GameObject washGo = new GameObject("HoverWash");
+                washGo.transform.SetParent(btn.transform, false);
+                washGo.transform.SetSiblingIndex(0);
+                RectTransform wrt = washGo.AddComponent<RectTransform>();
+                wrt.anchorMin = Vector2.zero;
+                wrt.anchorMax = Vector2.one;
+                wrt.offsetMin = Vector2.zero;
+                wrt.offsetMax = Vector2.zero;
+                washImg = washGo.AddComponent<Image>();
+            }
+            else
+            {
+                washImg = washTf.GetComponent<Image>();
+            }
+            washImg.sprite = _menuFadeRightSprite;
+            washImg.type = Image.Type.Simple;
+            washImg.color = new Color(washColor.r, washColor.g, washColor.b, 0f);
+            washImg.raycastTarget = false;
+
+            // Razor-thin vertical left accent indicator bar
+            Transform barTf = btn.transform.Find("AccentBar");
+            Image barImg;
+            if (barTf == null)
+            {
+                GameObject barGo = new GameObject("AccentBar");
+                barGo.transform.SetParent(btn.transform, false);
+                barGo.transform.SetSiblingIndex(1);
+                RectTransform brt = barGo.AddComponent<RectTransform>();
+                brt.anchorMin = new Vector2(0f, 0.18f);
+                brt.anchorMax = new Vector2(0f, 0.82f);
+                brt.pivot = new Vector2(0f, 0.5f);
+                brt.anchoredPosition = Vector2.zero;
+                brt.sizeDelta = new Vector2(3f, 0f);
+                barImg = barGo.AddComponent<Image>();
+            }
+            else
+            {
+                barImg = barTf.GetComponent<Image>();
+            }
+            barImg.sprite = _spSolidFill;
+            barImg.color = new Color(accentColor.r, accentColor.g, accentColor.b, restingAccentAlpha);
+            barImg.raycastTarget = false;
+
+            // Left-aligned crisp label
+            Text lbl = btn.GetComponentInChildren<Text>(true);
+            RectTransform lblRt = null;
+            if (lbl != null)
+            {
+                lbl.font = font != null ? font : _fontDisplayBold;
+                lbl.fontSize = fontSize;
+                lbl.alignment = TextAnchor.MiddleLeft;
+                lbl.supportRichText = true;
+                lbl.horizontalOverflow = HorizontalWrapMode.Overflow;
+                lbl.verticalOverflow = VerticalWrapMode.Overflow;
+                lbl.color = normalColor;
+                lbl.raycastTarget = false;
+
+                lblRt = lbl.rectTransform;
+                lblRt.anchorMin = new Vector2(0f, 0f);
+                lblRt.anchorMax = new Vector2(1f, 1f);
+                lblRt.pivot = new Vector2(0f, 0.5f);
+                lblRt.offsetMin = Vector2.zero;
+                lblRt.offsetMax = Vector2.zero;
+                lblRt.anchoredPosition = new Vector2(restOffsetX, 0f);
+
+                Shadow sh = lbl.GetComponent<Shadow>();
+                if (sh == null)
+                    sh = lbl.gameObject.AddComponent<Shadow>();
+                sh.effectColor = new Color(0f, 0f, 0f, 0.78f);
+                sh.effectDistance = new Vector2(0f, -1.8f);
+            }
+
+            MainMenuItemEffect fx = btn.GetComponent<MainMenuItemEffect>();
+            if (fx == null)
+                fx = btn.gameObject.AddComponent<MainMenuItemEffect>();
+
+            fx.labelRect = lblRt;
+            fx.labelText = lbl;
+            fx.hoverWashImage = washImg;
+            fx.accentBarImage = barImg;
+            fx.normalTextColor = normalColor;
+            fx.hoverTextColor = hoverColor;
+            fx.pressedTextColor = new Color(0.95f, 0.82f, 0.56f, 1f);
+            fx.accentColor = accentColor;
+            fx.washColor = washColor;
+            fx.restLabelOffsetX = restOffsetX;
+            fx.hoverSlideX = 11f;
+            fx.pressedSlideX = 6f;
+            fx.restingAccentAlpha = restingAccentAlpha;
+            fx.OnHoverEntered = HandleMainMenuItemHovered;
+            fx.ApplyVisualsImmediate();
+        }
+
+        private void HandleMainMenuItemHovered()
+        {
+            AudioManager am = _boundAudioManager != null ? _boundAudioManager : AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayUIHover();
+            }
+        }
+
+        private static void PositionLeftMenuRow(Button btn, float posY, Vector2 sizeDelta)
+        {
+            if (btn == null || !(btn.transform is RectTransform rt))
+                return;
+
+            rt.anchorMin = new Vector2(0f, 0.5f);
+            rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = new Vector2(0f, posY);
+            rt.sizeDelta = sizeDelta;
         }
 
         private void LayoutMainMenuCard(bool hasSave)
@@ -993,44 +1521,73 @@ namespace IssizOrman.UI
             if (cardTf == null)
                 return;
 
-            // Only re-layout standardized TitleCard frames cleanly; preserve exotic custom layouts safely.
-            if (cardTf is RectTransform cardRt && cardTf.name == "TitleCard")
+            if (!_mainMenuStyledModern)
             {
-                cardRt.sizeDelta = new Vector2(Mathf.Max(560f, cardRt.sizeDelta.x), 550f);
-
-                SetAnchorRange(cardTf.Find("TitleMain"), new Vector2(0.06f, 0.78f), new Vector2(0.94f, 0.94f));
-                SetAnchorRange(cardTf.Find("TitleSub"), new Vector2(0.06f, 0.68f), new Vector2(0.94f, 0.77f));
-                SetAnchorRange(cardTf.Find("TitleDivider"), new Vector2(0.14f, 0.635f), new Vector2(0.86f, 0.665f));
+                StyleModernPcMainMenu(cardTf);
             }
 
             SetActiveSafe(_continueButton != null ? _continueButton.gameObject : null, hasSave);
-            SetActiveSafe(_mainMenuSaveSummaryText != null ? _mainMenuSaveSummaryText.gameObject : null, hasSave);
+            SetActiveSafe(_mainMenuSaveSummaryText != null ? _mainMenuSaveSummaryText.gameObject : null, false);
+            SetActiveSafe(_mainMenuLangButton != null ? _mainMenuLangButton.gameObject : null, false);
+            SetActiveSafe(_mainMenuControlsHintText != null ? _mainMenuControlsHintText.gameObject : null, false);
+            SetActiveSafe(_mainMenuVersionText != null ? _mainMenuVersionText.gameObject : null, false);
+
+            if (ExternalMainMenuManaged)
+            {
+                return;
+            }
 
             if (hasSave)
             {
-                if (_mainMenuSaveSummaryText != null)
-                {
-                    SaveManager sm = _boundSaveManager != null ? _boundSaveManager : SaveManager.Instance;
-                    _mainMenuSaveSummaryText.text = sm != null ? sm.GetSaveSummaryText() : string.Empty;
-                    SetAnchorRange(_mainMenuSaveSummaryText.transform, new Vector2(0.06f, 0.56f), new Vector2(0.94f, 0.625f));
-                }
+                // Continue is primary CTA; New Game becomes understated secondary row
+                ConfigureFramelessMenuButton(
+                    _continueButton, _fontDisplayBold, 28,
+                    normalColor: new Color(0.965f, 0.941f, 0.890f, 1f),
+                    hoverColor: new Color(1f, 0.988f, 0.950f, 1f),
+                    accentColor: new Color(0.90f, 0.69f, 0.34f, 1f),
+                    washColor: new Color(0.90f, 0.71f, 0.38f, 0.19f),
+                    restingAccentAlpha: 0.92f,
+                    restOffsetX: 20f
+                );
+                ConfigureFramelessMenuButton(
+                    startButton, _fontDisplayBold, 22,
+                    normalColor: new Color(0.80f, 0.77f, 0.72f, 0.96f),
+                    hoverColor: new Color(0.99f, 0.97f, 0.92f, 1f),
+                    accentColor: new Color(0.86f, 0.68f, 0.36f, 1f),
+                    washColor: new Color(0.86f, 0.68f, 0.36f, 0.14f),
+                    restingAccentAlpha: 0f,
+                    restOffsetX: 18f
+                );
 
-                PositionButton(_continueButton, new Vector2(0.5f, 0.485f), Vector2.zero, new Vector2(340f, 54f));
-                PositionButton(startButton, new Vector2(0.5f, 0.365f), Vector2.zero, new Vector2(340f, 46f));
-                ApplyButtonSprite(startButton, _spBtnIron != null ? _spBtnIron : _spBtnPrimary);
+                PositionLeftMenuRow(_continueButton, 44f, new Vector2(420f, 54f));
+                PositionLeftMenuRow(startButton, -14f, new Vector2(420f, 46f));
 
-                PositionButton(_mainMenuLangButton, new Vector2(0.5f, 0.245f), new Vector2(-88f, 0f), new Vector2(164f, 44f));
-                PositionButton(muteAudioButton, new Vector2(0.5f, 0.245f), new Vector2(88f, 0f), new Vector2(164f, 44f));
-                PositionButton(quitButton, new Vector2(0.5f, 0.125f), Vector2.zero, new Vector2(220f, 42f));
+                if (_menuActionSeparator != null)
+                    _menuActionSeparator.anchoredPosition = new Vector2(0f, -52f);
+
+                PositionLeftMenuRow(muteAudioButton, -92f, new Vector2(380f, 44f));
+                PositionLeftMenuRow(quitButton, -148f, new Vector2(300f, 44f));
             }
             else
             {
-                PositionButton(startButton, new Vector2(0.5f, 0.46f), Vector2.zero, new Vector2(340f, 58f));
-                ApplyButtonSprite(startButton, _spBtnPrimary != null ? _spBtnPrimary : _spBtnIron);
+                // Fresh start: Enter the Forest is the primary CTA
+                ConfigureFramelessMenuButton(
+                    startButton, _fontDisplayBold, 28,
+                    normalColor: new Color(0.965f, 0.941f, 0.890f, 1f),
+                    hoverColor: new Color(1f, 0.988f, 0.950f, 1f),
+                    accentColor: new Color(0.90f, 0.69f, 0.34f, 1f),
+                    washColor: new Color(0.90f, 0.71f, 0.38f, 0.19f),
+                    restingAccentAlpha: 0.92f,
+                    restOffsetX: 20f
+                );
 
-                PositionButton(_mainMenuLangButton, new Vector2(0.5f, 0.315f), new Vector2(-88f, 0f), new Vector2(164f, 46f));
-                PositionButton(muteAudioButton, new Vector2(0.5f, 0.315f), new Vector2(88f, 0f), new Vector2(164f, 46f));
-                PositionButton(quitButton, new Vector2(0.5f, 0.165f), Vector2.zero, new Vector2(220f, 44f));
+                PositionLeftMenuRow(startButton, 44f, new Vector2(440f, 56f));
+
+                if (_menuActionSeparator != null)
+                    _menuActionSeparator.anchoredPosition = new Vector2(0f, -4f);
+
+                PositionLeftMenuRow(muteAudioButton, -46f, new Vector2(380f, 44f));
+                PositionLeftMenuRow(quitButton, -104f, new Vector2(300f, 44f));
             }
         }
 
@@ -1079,8 +1636,8 @@ namespace IssizOrman.UI
             if (_mainTitleSubText != null)
             {
                 _mainTitleSubText.text = en
-                    ? "OLD TURKIC MEMORIES  ·  VERTICAL SLICE DEMO"
-                    : "GÖKTÜRK ANILARI  ·  DİKEY KESİT DEMO";
+                    ? "OLD TURKIC MEMORIES"
+                    : "GÖKTÜRK ANILARI";
             }
 
             if (_continueButtonLabel != null)
@@ -1093,9 +1650,21 @@ namespace IssizOrman.UI
                 : (en ? "ENTER THE FOREST" : "ORMANA ADIM AT"));
             SetButtonLabel(quitButton, en ? "QUIT" : "ÇIKIŞ");
 
-            string langShort = en ? "LANG: EN" : "DİL: TR";
             if (_mainMenuLangLabel != null)
-                _mainMenuLangLabel.text = langShort;
+            {
+                _mainMenuLangLabel.text = en
+                    ? "LANGUAGE   <color=#85CCC6>—   ENGLISH</color>"
+                    : "DİL   <color=#85CCC6>—   TÜRKÇE</color>";
+            }
+
+            if (_mainMenuControlsHintText != null)
+            {
+                _mainMenuControlsHintText.text = en
+                    ? "WASD  Move    ·    LMB  Attack    ·    Space  Dodge    ·    E  Interact    ·    Tab  Satchel    ·    Esc  Pause"
+                    : "WASD  Hareket    ·    Sol Tık  Saldırı    ·    Boşluk  Sıyrıl    ·    E  Etkileşim    ·    Tab  Heybe    ·    Esc  Menü";
+            }
+
+            string langShort = en ? "LANG: EN" : "DİL: TR";
             if (_pauseLangLabel != null)
                 _pauseLangLabel.text = langShort;
 
@@ -1789,12 +2358,25 @@ namespace IssizOrman.UI
 
                 if (card.Group != null)
                 {
-                    card.Group.alpha = isLocked ? 0.45f : 1f;
+                    card.Group.alpha = isLocked ? 0.62f : 1f;
                 }
 
                 if (card.FrameImage != null)
                 {
-                    card.FrameImage.color = isChosen ? SelectedCardTint : ObsidianCardTint;
+                    bool frameSkinned = card.FrameImage.sprite != null && card.FrameImage.sprite.name.StartsWith("UI_");
+                    if (frameSkinned)
+                    {
+                        DarkFantasyHudSkin hudSkin = GetComponent<DarkFantasyHudSkin>();
+                        if (hudSkin != null && hudSkin.cardActiveSprite != null && hudSkin.cardSubtleSprite != null)
+                        {
+                            card.FrameImage.sprite = isChosen ? hudSkin.cardActiveSprite : hudSkin.cardSubtleSprite;
+                        }
+                        card.FrameImage.color = Color.white;
+                    }
+                    else
+                    {
+                        card.FrameImage.color = isChosen ? SelectedCardTint : ObsidianCardTint;
+                    }
                 }
 
                 if (card.ActionButton != null)
@@ -1804,11 +2386,21 @@ namespace IssizOrman.UI
 
                 if (card.ButtonImage != null)
                 {
-                    Sprite targetSprite = (!blessingClaimed && _spBtnPrimary != null)
-                        ? _spBtnPrimary
-                        : (_spBtnIron != null ? _spBtnIron : _spBtnPrimary);
-                    if (targetSprite != null)
-                        card.ButtonImage.sprite = targetSprite;
+                    bool skinned = card.ButtonImage.sprite != null && card.ButtonImage.sprite.name.StartsWith("UI_");
+                    if (!skinned)
+                    {
+                        Sprite targetSprite = (!blessingClaimed && _spBtnPrimary != null)
+                            ? _spBtnPrimary
+                            : (_spBtnIron != null ? _spBtnIron : _spBtnPrimary);
+                        if (targetSprite != null)
+                            card.ButtonImage.sprite = targetSprite;
+                    }
+                    else
+                    {
+                        card.ButtonImage.color = !blessingClaimed
+                            ? Color.white
+                            : new Color(0.68f, 0.70f, 0.74f, 0.80f);
+                    }
                 }
 
                 if (card.ButtonLabel != null)
@@ -2319,33 +2911,37 @@ namespace IssizOrman.UI
         private void HandleAudioMuteChanged(bool isMuted)
         {
             bool en = LocalizationService.IsEnglish;
-            string label = en
+            string pauseLabel = en
                 ? (isMuted ? "SOUND: OFF" : "SOUND: ON")
                 : (isMuted ? "SES: KAPALI" : "SES: AÇIK");
 
+            string menuLabel = en
+                ? (isMuted ? "AUDIO   <color=#D48272>—   OFF</color>" : "AUDIO   <color=#85CCC6>—   ON</color>")
+                : (isMuted ? "SES   <color=#D48272>—   KAPALI</color>" : "SES   <color=#85CCC6>—   AÇIK</color>");
+
             if (muteAudioLabel != null)
             {
-                muteAudioLabel.text = label;
+                muteAudioLabel.text = _mainMenuStyledModern ? menuLabel : pauseLabel;
             }
             else if (muteAudioButton != null)
             {
                 Text childText = muteAudioButton.GetComponentInChildren<Text>(true);
                 if (childText != null)
                 {
-                    childText.text = label;
+                    childText.text = _mainMenuStyledModern ? menuLabel : pauseLabel;
                 }
             }
 
             if (pauseMuteAudioLabel != null)
             {
-                pauseMuteAudioLabel.text = label;
+                pauseMuteAudioLabel.text = pauseLabel;
             }
             else if (pauseMuteAudioButton != null)
             {
                 Text childText = pauseMuteAudioButton.GetComponentInChildren<Text>(true);
                 if (childText != null)
                 {
-                    childText.text = label;
+                    childText.text = pauseLabel;
                 }
             }
         }
@@ -2424,7 +3020,9 @@ namespace IssizOrman.UI
             {
                 string weaponName = playerCombat.EquippedWeapon != null
                     ? playerCombat.EquippedWeapon.GetLocalizedName(en)
-                    : (en ? "Unarmed" : "Silahsız");
+                    : (playerCombat.HasArmedWeapon
+                        ? (en ? "Ancient Blade" : "Kadim Kılıç")
+                        : (en ? "Unarmed" : "Silahsız"));
                 string offHandName = playerCombat.EquippedOffHand != null
                     ? playerCombat.EquippedOffHand.GetLocalizedName(en)
                     : (en ? "None" : "Yok");

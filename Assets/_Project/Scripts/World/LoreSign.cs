@@ -41,6 +41,7 @@ namespace IssizOrman.World
         private void Awake()
         {
             _mpb = new MaterialPropertyBlock();
+            GpuResidentOptOut.Exclude(runeRenderer);
             _phaseOffset = (transform.position.x + transform.position.z) * 0.37f;
 
             if (pulseVisual != null)

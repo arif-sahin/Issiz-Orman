@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using IssizOrman.Audio;
 using IssizOrman.Core;
 using IssizOrman.Data;
+using IssizOrman.Player;
 using IssizOrman.Visuals;
 using IssizOrman.World;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace IssizOrman.AI
         RecoilHop,
         AlphaCommandHowl,
         AlphaGroundSlam,
+        AlphaChargeRush,
         Stagger,
         Dead
     }
@@ -37,7 +39,8 @@ namespace IssizOrman.AI
         PredatorPounce,
         AlphaDoubleMaul,
         AlphaLeapingMaul,
-        AlphaGroundSlam
+        AlphaGroundSlam,
+        AlphaChargeRush
     }
 
     [RequireComponent(typeof(NavMeshAgent), typeof(HealthComponent), typeof(Rigidbody))]
@@ -52,15 +55,17 @@ namespace IssizOrman.AI
         [SerializeField] private float waypointWaitMin = 1.6f;
         [SerializeField] private float waypointWaitMax = 3.2f;
         [SerializeField] private float leashDistance = 26f;
-        [SerializeField] private float packAlertRadius = 12f;
+        [SerializeField] private float packAlertRadius = 14f;
 
         [Header("Natural Pack Stalk & Anti-Stuck")]
         [SerializeField] private float alertDuration = 0.42f;
         [SerializeField] private float repathInterval = 0.16f;
-        [SerializeField] private float staggerDuration = 0.28f;
-        [SerializeField] private float lungeHitRadius = 1.15f;
+        [SerializeField] private float staggerDuration = 0.24f;
+        [SerializeField] private float lungeHitRadius = 1.25f;
         [SerializeField] private float flankPreferredDistance = 4.2f;
         [SerializeField] private float stopBeforePlayerRadius = 0.92f;
+        [SerializeField] private float reactiveDisengageChance = 0.55f;
+        [SerializeField] private float reactiveDisengageCooldown = 3.5f;
         [SerializeField] private float offMeshJumpDuration = 0.45f;
         [SerializeField] private float offMeshJumpArcHeight = 1.2f;
         [SerializeField] private float stuckCheckInterval = 0.55f;
@@ -68,9 +73,10 @@ namespace IssizOrman.AI
 
         [Header("Canid Attack Ranges & Boss Settings")]
         [SerializeField] private float quickBiteRange = 2.2f;
-        [SerializeField] private float pounceMaxRange = 4.6f;
-        [SerializeField] private float alphaDoubleBiteRange = 2.8f;
-        [SerializeField] private float alphaLeapMaxRange = 5.6f;
+        [SerializeField] private float pounceMaxRange = 4.9f;
+        [SerializeField] private float alphaDoubleBiteRange = 2.9f;
+        [SerializeField] private float alphaLeapMaxRange = 5.8f;
+        [SerializeField] private float alphaArenaRadius = 11.5f;
         [SerializeField] private float bossShockwaveRadius = 5.2f;
         [SerializeField] private float bossShockwaveTelegraph = 0.75f;
         [SerializeField] private float bossCommandHowlCooldown = 14f;
@@ -93,6 +99,7 @@ namespace IssizOrman.AI
         private static readonly int HitSideHash = Animator.StringToHash("HitSide");
         private static readonly int LandHash = Animator.StringToHash("Land");
         private static readonly int SlamHash = Animator.StringToHash("Slam");
+        private static readonly int SpeedScaleHash = Animator.StringToHash("SpeedScale");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
@@ -115,12 +122,24 @@ namespace IssizOrman.AI
             public int MaterialIndex;
         }
 
+        private struct BodyMaterialSlot
+        {
+            public Renderer Renderer;
+            public int MaterialIndex;
+            public Color BaseColor;
+            public Color EmissionColor;
+            public bool HasBaseColor;
+            public bool HasEmissionColor;
+        }
+
         private NavMeshAgent _agent;
         private HealthComponent _health;
         private Rigidbody _rb;
         private CharacterVisualRig _visualRig;
         private Collider[] _colliders;
         private int _obstacleLayerMask;
+        private PlayerCombat _targetCombat;
+        private PlayerController _targetController;
 
         // Direct wolf Animator parameter cache (safe even on legacy controllers)
         private Animator _wolfAnimator;
@@ -131,7 +150,7 @@ namespace IssizOrman.AI
         private bool _hasLandParam;
         private bool _hasSlamParam;
 
-        // Procedural additive rig & eye glint state (LateUpdate, zero GC)
+        // Procedural additive rig, eye glint & Bloom-safe predator rim state (LateUpdate, zero GC)
         private Transform _poseTarget;
         private Vector3 _poseRestLocalPos;
         private Quaternion _poseRestLocalRot = Quaternion.identity;
@@ -140,10 +159,16 @@ namespace IssizOrman.AI
         private Transform _neckBone;
         private Transform _headBone;
         private readonly List<EyeMaterialSlot> _eyeSlots = new List<EyeMaterialSlot>(4);
+        private readonly List<BodyMaterialSlot> _bodySlots = new List<BodyMaterialSlot>(8);
         private MaterialPropertyBlock _eyeGlintMpb;
+        private MaterialPropertyBlock _bodyRimMpb;
         private float _eyeGlintTimer;
         private float _eyeGlintDuration;
         private bool _eyeGlintActive;
+        private bool _bodyRimActive;
+        private float _bodyRimWeight;
+        private Light _alphaAuraLight;
+        private float _alphaAuraBaseIntensity;
 
         private float _coilWeight;
         private float _stretchWeight;
@@ -198,12 +223,16 @@ namespace IssizOrman.AI
         private float _recoilDistance;
         private float _feintForwardDist;
 
-        // Pack buff & hit pressure tracking
+        // Pack buff, reactive disengage & hit pressure tracking
         private float _packBuffMultiplier = 1f;
         private float _packBuffTimer;
+        private float _disengageCooldownTimer;
         private float _recentHitWindowTimer;
         private int _recentHitCount;
         private bool _lastHitWasHeavy;
+        private bool _queuedReactiveDisengage;
+        private float _skidTotalDistance = 0.85f;
+        private float _telegraphDustTimer;
 
         // Footstep cadence tracking
         private float _pawStepDistanceAccum;
@@ -214,11 +243,17 @@ namespace IssizOrman.AI
         private Vector3 _lastStuckSamplePos;
         private int _consecutiveStucks;
 
-        // Alpha Boss Phase 2 & Command Howl state
+        // Alpha Boss Phase 2, Enrage & Predator Charge Rush state
         private bool _isPhase2;
         private bool _pendingPhase2Howl;
+        private bool _isEnrageTransition;
         private bool _hasSummonedReinforcements;
         private float _commandHowlCooldownTimer;
+        private float _chargeRushCooldownTimer;
+        private float _chargeRushDustTimer;
+        private float _chargeRushTravelDist;
+        private float _chargeRushMovedDist;
+        private bool _chargeRushHasHit;
         private bool _alphaHowlTriggeredBuff;
         private bool _alphaSlamReleased;
         private float _alphaGatherDustTimer;
@@ -235,22 +270,69 @@ namespace IssizOrman.AI
 
         private readonly Collider[] _hitBuffer = new Collider[32];
 
+        private bool _hasSpeedScaleParam;
+        private int _bossPoiseLightHitCounter;
+
+        public bool HasExternalHyperArmor { get; set; }
+        public Transform CurrentTarget => _target;
         public JackalState CurrentState => _state;
         public bool IsDead => _state == JackalState.Dead || (_health != null && _health.IsDead);
         public bool IsAlpha => stats != null && stats.isAlpha;
         public bool IsInCombat => !IsDead && _state != JackalState.Patrol;
         public bool IsPhase2 => _isPhase2;
 
-        private float PhaseSpeedScale => (IsAlpha && _isPhase2) ? 0.86f : 1f;
+        public void SetAnimatorSpeedScale(float scale)
+        {
+            if (EnsureWolfAnimatorReady() && _hasSpeedScaleParam)
+            {
+                _wolfAnimator.SetFloat(SpeedScaleHash, Mathf.Clamp(scale, 0.6f, 1.8f));
+            }
+        }
+
+        public bool ForceEnterGroundSlam()
+        {
+            if (!IsAlpha || IsDead || _target == null)
+                return false;
+            EnterAlphaGroundSlam();
+            return true;
+        }
+
+        public bool ForceEnterChargeRush()
+        {
+            if (!IsAlpha || IsDead || _target == null)
+                return false;
+            _chargeRushCooldownTimer = 0f;
+            EnterTelegraphForAttack(JackalAttackType.AlphaChargeRush);
+            return true;
+        }
+
+        public bool ForceEnterLateralCounterHop()
+        {
+            if (!IsAlpha || IsDead || _target == null)
+                return false;
+            EnterRecoilHop(shortCooldown: true, isReactiveDisengage: true);
+            return true;
+        }
+
+        public void TriggerBossSummonReinforcements(int count)
+        {
+            if (!IsAlpha || IsDead || count <= 0)
+                return;
+            SpawnBossReinforcements(count);
+        }
+
+        private bool IsAgentReady => _agent != null && _agent.enabled && _agent.isOnNavMesh;
+        private float PhaseSpeedScale => (IsAlpha && _isPhase2) ? 0.80f : 1f;
         private float BaseMoveSpeed => stats != null ? stats.moveSpeed : 2.4f;
         private float BaseChaseSpeed => stats != null ? stats.chaseSpeed : 5.2f;
         private float DetectionRange => stats != null ? stats.detectionRange : 10.5f;
-        private float BaseTelegraphDuration => stats != null ? stats.telegraphDuration : 0.42f;
+        private float BaseTelegraphDuration => stats != null ? stats.telegraphDuration : 0.44f;
         private int BaseAttackDamage => stats != null ? stats.attackDamage : 12;
         private float VisualScale => stats != null ? stats.visualScale : 1f;
         private float DropPotionChance => stats != null ? stats.dropPotionChance : 0.4f;
         private float EffectiveSpeedMultiplier => _slowMultiplier * _packBuffMultiplier;
-        private float StalkRingDistance => JackalPackCoordinator.GetRoleRingDistance(this, IsAlpha ? 3.8f : flankPreferredDistance);
+        private float EffectivePackAlertRadius => Mathf.Max(packAlertRadius, 14f);
+        private float StalkRingDistance => WolfPackCoordinator.GetRoleRingDistance(this, IsAlpha ? 3.8f : flankPreferredDistance);
 
         private void Reset()
         {
@@ -271,6 +353,7 @@ namespace IssizOrman.AI
             _colliders = GetComponentsInChildren<Collider>();
             _obstacleLayerMask = LayerMask.GetMask("Obstacle");
             _eyeGlintMpb = new MaterialPropertyBlock();
+            _bodyRimMpb = new MaterialPropertyBlock();
 
             // Enforce official Unity NavMeshAgent + kinematic Rigidbody rule (Guardrail #9).
             _rb.isKinematic = true;
@@ -287,10 +370,11 @@ namespace IssizOrman.AI
             _strafeSign = UnityEngine.Random.value > 0.5f ? 1f : -1f;
             _feintCooldownTimer = UnityEngine.Random.Range(2.4f, 4.4f);
             _commandHowlCooldownTimer = 7.5f;
+            _chargeRushCooldownTimer = 2.5f;
 
             if (stats != null)
             {
-                int targetHp = IsAlpha ? Mathf.Max(stats.maxHealth, 260) : stats.maxHealth;
+                int targetHp = IsAlpha ? Mathf.Max(stats.maxHealth, 280) : Mathf.Max(stats.maxHealth, 68);
                 _health.ResetHealth(targetHp);
                 if (Mathf.Abs(stats.visualScale - 1f) > 0.01f)
                 {
@@ -305,7 +389,7 @@ namespace IssizOrman.AI
 
         private void OnEnable()
         {
-            JackalPackCoordinator.Register(this);
+            WolfPackCoordinator.Register(this);
 
             if (_health != null)
             {
@@ -316,7 +400,7 @@ namespace IssizOrman.AI
 
         private void OnDisable()
         {
-            JackalPackCoordinator.Unregister(this);
+            WolfPackCoordinator.Unregister(this);
 
             if (_health != null)
             {
@@ -325,6 +409,7 @@ namespace IssizOrman.AI
             }
 
             ClearEyeGlint();
+            ClearPredatorRim();
         }
 
         private void Start()
@@ -333,8 +418,9 @@ namespace IssizOrman.AI
             _lastStuckSamplePos = transform.position;
             _lastPawSamplePos = transform.position;
             CacheWolfAnimatorParams();
+            ResolveTarget(allowTagSearch: true);
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.speed = BaseMoveSpeed * EffectiveSpeedMultiplier;
             }
@@ -354,12 +440,16 @@ namespace IssizOrman.AI
 
             if (Time.timeScale <= 0.001f || (GameManager.Instance != null && GameManager.Instance.State != GameState.Playing))
             {
-                if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+                if (IsAgentReady)
                 {
                     _agent.isStopped = true;
                 }
 
-                _visualRig?.SetMoveSpeed(0f);
+                if (_visualRig != null)
+                {
+                    _visualRig.SetMoveSpeed(0f);
+                }
+
                 return;
             }
 
@@ -371,13 +461,13 @@ namespace IssizOrman.AI
                 return;
             }
 
-            if (_agent != null && _agent.enabled && _agent.isOnOffMeshLink)
+            if (IsAgentReady && _agent.isOnOffMeshLink)
             {
                 _offMeshLinkRoutine = StartCoroutine(TraverseOffMeshLinkRoutine());
                 return;
             }
 
-            ResolveTarget();
+            ResolveTarget(allowTagSearch: false);
             UpdateAntiStuckWatchdog();
 
             switch (_state)
@@ -421,6 +511,9 @@ namespace IssizOrman.AI
                 case JackalState.AlphaGroundSlam:
                     UpdateAlphaGroundSlam();
                     break;
+                case JackalState.AlphaChargeRush:
+                    UpdateAlphaChargeRush();
+                    break;
                 case JackalState.Stagger:
                     UpdateStagger();
                     break;
@@ -435,6 +528,7 @@ namespace IssizOrman.AI
             float dt = Time.deltaTime;
             UpdateProceduralRigPose(dt);
             UpdateEyeGlint(dt);
+            UpdatePredatorRimVisual(dt);
         }
 
         public void ApplySlow(float speedMultiplier, float duration)
@@ -464,15 +558,25 @@ namespace IssizOrman.AI
 
         public void ReceivePackAlert(Transform target)
         {
+            ReceivePackAlert(target, -1f, 0f);
+        }
+
+        public void ReceivePackAlert(Transform target, float staggerAlertDuration, float preferredFlankSign)
+        {
             if (IsDead || target == null)
             {
                 return;
             }
 
+            if (Mathf.Abs(preferredFlankSign) > 0.1f)
+            {
+                _strafeSign = preferredFlankSign > 0f ? 1f : -1f;
+            }
+
             if (_state == JackalState.Patrol)
             {
-                _target = target;
-                EnterAlert(broadcastToPack: false);
+                BindTarget(target);
+                EnterAlert(broadcastToPack: false, customAlertDuration: staggerAlertDuration);
             }
         }
 
@@ -509,9 +613,19 @@ namespace IssizOrman.AI
                 _attackCooldownTimer = Mathf.Max(0f, _attackCooldownTimer - dt);
             }
 
+            if (_disengageCooldownTimer > 0f)
+            {
+                _disengageCooldownTimer = Mathf.Max(0f, _disengageCooldownTimer - dt);
+            }
+
             if (_commandHowlCooldownTimer > 0f)
             {
                 _commandHowlCooldownTimer = Mathf.Max(0f, _commandHowlCooldownTimer - dt);
+            }
+
+            if (_chargeRushCooldownTimer > 0f)
+            {
+                _chargeRushCooldownTimer = Mathf.Max(0f, _chargeRushCooldownTimer - dt);
             }
 
             if (_leashReturnTimer > 0f)
@@ -541,7 +655,11 @@ namespace IssizOrman.AI
                 if (_delayedFollowerGrowlTimer <= 0f)
                 {
                     _delayedFollowerGrowlTimer = 0f;
-                    AudioManager.Instance?.PlayWolfGrowlWarn(transform.position, IsAlpha);
+                    AudioManager am = AudioManager.Instance;
+                    if (am != null)
+                    {
+                        am.PlayWolfGrowlWarn(transform.position, IsAlpha);
+                    }
                 }
             }
         }
@@ -553,7 +671,7 @@ namespace IssizOrman.AI
                 _state == JackalState.FlankApproach ||
                 _state == JackalState.StalkOrbit;
 
-            if (!isRunningOrWalking || _agent == null || !_agent.enabled || !_agent.isOnNavMesh)
+            if (!isRunningOrWalking || !IsAgentReady)
             {
                 _lastPawSamplePos = transform.position;
                 _pawStepDistanceAccum = 0f;
@@ -576,7 +694,11 @@ namespace IssizOrman.AI
                 _pawStepDistanceAccum = 0f;
                 if (_target == null || HorizontalDistance(transform.position, _target.position) <= 16f)
                 {
-                    AudioManager.Instance?.PlayWolfPawFootstep(transform.position, IsAlpha, isSkid: false);
+                    AudioManager am = AudioManager.Instance;
+                    if (am != null)
+                    {
+                        am.PlayWolfPawFootstep(transform.position, IsAlpha, isSkid: false);
+                    }
                 }
             }
         }
@@ -633,7 +755,7 @@ namespace IssizOrman.AI
 
         private void HandleStuckRecovery()
         {
-            JackalPackCoordinator.ReleaseFlankSlot(this);
+            WolfPackCoordinator.ReleaseFlankSlot(this);
 
             if (_state == JackalState.Patrol)
             {
@@ -668,33 +790,43 @@ namespace IssizOrman.AI
             {
                 SetDirectApproachFallback();
             }
-            else if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            else if (IsAgentReady)
             {
-                Vector3 freshSlot = JackalPackCoordinator.ReserveFlankSlot(
+                Vector3 freshSlot = WolfPackCoordinator.ReserveFlankSlot(
                     this,
                     _target,
-                    Mathf.Max(2.8f, StalkRingDistance - 0.5f),
+                    Mathf.Max(3.2f, StalkRingDistance - 0.4f),
                     forceNewSlot: true);
+                if (IsAlpha)
+                {
+                    freshSlot = ClampToAlphaArena(freshSlot);
+                }
+
                 _agent.SetDestination(freshSlot);
             }
         }
 
         private void SetDirectApproachFallback()
         {
-            if (_target == null || _agent == null || !_agent.enabled || !_agent.isOnNavMesh)
+            if (_target == null || !IsAgentReady)
             {
                 return;
             }
 
             Vector3 jitter = new Vector3(UnityEngine.Random.Range(-1.1f, 1.1f), 0f, UnityEngine.Random.Range(-1.1f, 1.1f));
             Vector3 desired = _target.position + jitter;
+            if (IsAlpha)
+            {
+                desired = ClampToAlphaArena(desired);
+            }
+
             if (NavMesh.SamplePosition(desired, out NavMeshHit hit, 3.0f, NavMesh.AllAreas))
             {
                 _agent.SetDestination(hit.position);
             }
-            else
+            else if (NavMesh.SamplePosition(IsAlpha ? ClampToAlphaArena(_target.position) : _target.position, out NavMeshHit fbHit, 3.0f, NavMesh.AllAreas))
             {
-                _agent.SetDestination(_target.position);
+                _agent.SetDestination(fbHit.position);
             }
             // Hold fallback path briefly so UpdateFlankApproach doesn't immediately overwrite it on the next frame.
             _repathTimer = Mathf.Max(_repathTimer, 0.65f);
@@ -712,7 +844,7 @@ namespace IssizOrman.AI
 
         private void RefreshAgentSpeed()
         {
-            if (_agent == null || !_agent.enabled || !_agent.isOnNavMesh)
+            if (!IsAgentReady)
             {
                 return;
             }
@@ -724,11 +856,13 @@ namespace IssizOrman.AI
                     desiredBase = Mathf.Min(BaseMoveSpeed, 2.5f);
                     break;
                 case JackalState.StalkOrbit:
-                    // Natural canid stalking trot (2.6 - 3.4 m/s) instead of constant full gallop
-                    desiredBase = IsAlpha ? 3.55f : Mathf.Clamp(Mathf.Lerp(BaseMoveSpeed, BaseChaseSpeed, 0.34f), 2.6f, 3.45f);
+                    // Agile predator encircling trot fast enough to flank Alp smoothly
+                    desiredBase = IsAlpha
+                        ? (_isPhase2 ? 5.10f : 4.35f)
+                        : Mathf.Clamp(Mathf.Lerp(BaseMoveSpeed, BaseChaseSpeed, 0.65f), 3.65f, 4.35f);
                     break;
                 case JackalState.FlankApproach:
-                    desiredBase = BaseChaseSpeed * (_isPhase2 ? 1.12f : 1f);
+                    desiredBase = BaseChaseSpeed * (_isPhase2 ? 1.16f : 1.04f);
                     break;
                 default:
                     desiredBase = BaseMoveSpeed;
@@ -745,15 +879,21 @@ namespace IssizOrman.AI
                 return;
             }
 
+            if (_state == JackalState.AlphaChargeRush)
+            {
+                _visualRig.SetMoveSpeed(6.6f * EffectiveSpeedMultiplier);
+                return;
+            }
+
             if (_state == JackalState.PredatorPounce)
             {
-                _visualRig.SetMoveSpeed(5.2f * EffectiveSpeedMultiplier);
+                _visualRig.SetMoveSpeed(5.4f * EffectiveSpeedMultiplier);
                 return;
             }
 
             if (_state == JackalState.FeintStep)
             {
-                _visualRig.SetMoveSpeed(3.4f * EffectiveSpeedMultiplier);
+                _visualRig.SetMoveSpeed(3.6f * EffectiveSpeedMultiplier);
                 return;
             }
 
@@ -771,7 +911,7 @@ namespace IssizOrman.AI
                 return;
             }
 
-            float speed = (_agent != null && _agent.enabled && _agent.isOnNavMesh) ? _agent.velocity.magnitude : 0f;
+            float speed = IsAgentReady ? _agent.velocity.magnitude : 0f;
             _visualRig.SetMoveSpeed(speed);
         }
 
@@ -795,16 +935,24 @@ namespace IssizOrman.AI
             Vector3 horizontalDir = endPos - startPos;
             horizontalDir.y = 0f;
 
-            if (horizontalDir.sqrMagnitude > 0.001f)
+            if (horizontalDir.sqrMagnitude > 0.001f && _visualRig != null)
             {
-                _visualRig?.SetFacing(horizontalDir.normalized);
+                _visualRig.SetFacing(horizontalDir.normalized);
             }
 
             SetPatrolVariant(0);
-            _visualRig?.SetTelegraphing(false);
-            _visualRig?.SetMoveSpeed(BaseChaseSpeed * EffectiveSpeedMultiplier);
-            _visualRig?.TriggerLunge();
-            AudioManager.Instance?.PlayWolfPounceWhoosh(transform.position, IsAlpha);
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+                _visualRig.SetMoveSpeed(BaseChaseSpeed * EffectiveSpeedMultiplier);
+                _visualRig.TriggerLunge();
+            }
+
+            AudioManager audioMgr = AudioManager.Instance;
+            if (audioMgr != null)
+            {
+                audioMgr.PlayWolfPounceWhoosh(transform.position, IsAlpha);
+            }
 
             float duration = Mathf.Max(0.2f, offMeshJumpDuration);
             float elapsed = 0f;
@@ -855,16 +1003,22 @@ namespace IssizOrman.AI
             _state = JackalState.Patrol;
             _hasAlertedPack = false;
             _hasCompletedInitialOrbit = false;
+            _queuedReactiveDisengage = false;
+            _isEnrageTransition = false;
             _visualArcY = 0f;
-            JackalPackCoordinator.ReleaseFlankSlot(this);
-            JackalPackCoordinator.ReleaseAttackToken(this);
-            JackalPackCoordinator.NotifyCombatStateChanged();
+            WolfPackCoordinator.ReleaseFlankSlot(this);
+            WolfPackCoordinator.ReleaseAttackToken(this);
+            WolfPackCoordinator.NotifyCombatStateChanged();
 
-            _visualRig?.SetTelegraphing(false);
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+            }
+
             SetPatrolVariant(0);
             ResetStuckWatchdog();
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = false;
                 RefreshAgentSpeed();
@@ -955,28 +1109,36 @@ namespace IssizOrman.AI
         // State: Alert (Zero Neon '!' — Leader Howl / Follower Growl + Eye Glint)
         // =====================================================================
 
-        private void EnterAlert(bool broadcastToPack)
+        private void EnterAlert(bool broadcastToPack, float customAlertDuration = -1f)
         {
             _state = JackalState.Alert;
-            _stateTimer = alertDuration;
+            _stateTimer = customAlertDuration > 0f ? customAlertDuration : alertDuration;
             _hasRolledPatrolVariant = false;
             SetPatrolVariant(0);
-            JackalPackCoordinator.NotifyCombatStateChanged();
+            WolfPackCoordinator.NotifyCombatStateChanged();
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = true;
                 _agent.ResetPath();
             }
 
-            _visualRig?.SetTelegraphing(false);
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+            }
+
             FaceTarget();
-            TriggerEyeGlint(0.24f);
+            TriggerEyeGlint(0.26f);
 
             // Single leader howls; packmates reply with staggered warning growls (no audio pile-up!).
-            if (JackalPackCoordinator.TryClaimPackAlertHowl(IsAlpha))
+            if (WolfPackCoordinator.TryClaimPackAlertHowl(IsAlpha))
             {
-                AudioManager.Instance?.PlayAlphaHowlCommand(transform.position, IsAlpha);
+                AudioManager am = AudioManager.Instance;
+                if (am != null)
+                {
+                    am.PlayAlphaHowlCommand(transform.position, IsAlpha);
+                }
             }
             else
             {
@@ -986,7 +1148,7 @@ namespace IssizOrman.AI
             if (broadcastToPack && !_hasAlertedPack && _target != null)
             {
                 _hasAlertedPack = true;
-                JackalPackCoordinator.AlertNearby(transform.position, packAlertRadius, _target, this);
+                WolfPackCoordinator.AlertNearby(transform.position, EffectivePackAlertRadius, _target, this);
             }
         }
 
@@ -1001,7 +1163,7 @@ namespace IssizOrman.AI
         }
 
         // =====================================================================
-        // State: FlankApproach (Closes into 3.5-5.5m Bait/Flank Ring)
+        // State: FlankApproach (Closes into 3.4-5.0m Encirclement Ring)
         // =====================================================================
 
         private void EnterFlankApproach(bool forceNewSlot)
@@ -1010,15 +1172,19 @@ namespace IssizOrman.AI
             _repathTimer = 0f;
             _visualArcY = 0f;
             SetPatrolVariant(0);
-            _visualRig?.SetTelegraphing(false);
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+            }
+
             ResetStuckWatchdog();
 
             if (_target != null)
             {
-                JackalPackCoordinator.ReserveFlankSlot(this, _target, StalkRingDistance, forceNewSlot);
+                WolfPackCoordinator.ReserveFlankSlot(this, _target, StalkRingDistance, forceNewSlot);
             }
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = false;
                 RefreshAgentSpeed();
@@ -1042,14 +1208,29 @@ namespace IssizOrman.AI
             float distToTarget = HorizontalDistance(transform.position, _target.position);
             float distFromHome = HorizontalDistance(transform.position, _homePosition);
 
-            if (distToTarget > leashDistance || (distFromHome > leashDistance && distToTarget > DetectionRange))
+            if (IsAlpha)
+            {
+                if (HorizontalDistance(_target.position, _homePosition) > alphaArenaRadius + 10.5f)
+                {
+                    ReturnHome();
+                    return;
+                }
+            }
+            else if (distToTarget > leashDistance || (distFromHome > leashDistance && distToTarget > DetectionRange))
             {
                 ReturnHome();
                 return;
             }
 
-            // Only interrupt approach directly if Alp walks into close jaw-snap range (<= 2.2m)
-            // OR the wolf has already completed an initial stalk orbit and holds an attack window.
+            // Alpha Phase 2: launch Predator Charge Rush across the arena when Alp is mid-to-long range!
+            if (IsAlpha && _isPhase2 && _chargeRushCooldownTimer <= 0f &&
+                distToTarget >= 4.2f && distToTarget <= 12.2f && HasClearLineToTarget())
+            {
+                EnterTelegraphForAttack(JackalAttackType.AlphaChargeRush);
+                return;
+            }
+
+            // Immediate close-range bite or post-orbit pounce commit.
             if (distToTarget <= (IsAlpha ? alphaDoubleBiteRange : quickBiteRange))
             {
                 if (TryCommitAttack(ignoreCooldown: false))
@@ -1066,16 +1247,20 @@ namespace IssizOrman.AI
             }
 
             float ringDist = StalkRingDistance;
-            Vector3 flankGoal = JackalPackCoordinator.ReserveFlankSlot(this, _target, ringDist);
-            float distToFlankGoal = HorizontalDistance(transform.position, flankGoal);
+            Vector3 flankGoal = WolfPackCoordinator.ReserveFlankSlot(this, _target, ringDist);
+            if (IsAlpha)
+            {
+                flankGoal = ClampToAlphaArena(flankGoal);
+            }
 
-            if (distToFlankGoal <= 1.25f || (distToTarget <= ringDist + 0.55f && HasClearLineToTarget()))
+            float distToFlankGoal = HorizontalDistance(transform.position, flankGoal);
+            if (distToFlankGoal <= 1.25f || (distToTarget <= ringDist + 0.65f && HasClearLineToTarget()))
             {
                 EnterStalkOrbit();
                 return;
             }
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = false;
                 RefreshAgentSpeed();
@@ -1085,17 +1270,22 @@ namespace IssizOrman.AI
                 {
                     _repathTimer = repathInterval;
 
-                    Vector3 goal = (_hasCompletedInitialOrbit && _attackCooldownTimer <= 0f && JackalPackCoordinator.HasAttackToken(this))
+                    Vector3 goal = (_hasCompletedInitialOrbit && _attackCooldownTimer <= 0f && WolfPackCoordinator.HasAttackToken(this))
                         ? ComputeStrikeApproachPoint()
-                        : flankGoal + JackalPackCoordinator.ComputeSeparationOffset(this, 1.85f);
+                        : flankGoal + WolfPackCoordinator.ComputeSeparationOffset(this, 1.9f);
+
+                    if (IsAlpha)
+                    {
+                        goal = ClampToAlphaArena(goal);
+                    }
 
                     if (NavMesh.SamplePosition(goal, out NavMeshHit hit, 2.2f, NavMesh.AllAreas))
                     {
                         _agent.SetDestination(hit.position);
                     }
-                    else
+                    else if (NavMesh.SamplePosition(IsAlpha ? ClampToAlphaArena(_target.position) : _target.position, out NavMeshHit fallbackHit, 2.5f, NavMesh.AllAreas))
                     {
-                        _agent.SetDestination(_target.position);
+                        _agent.SetDestination(fallbackHit.position);
                     }
                 }
             }
@@ -1104,7 +1294,7 @@ namespace IssizOrman.AI
         }
 
         // =====================================================================
-        // State: StalkOrbit (3.5-5.5m Encirclement + Bait/Flank + FeintStep)
+        // State: StalkOrbit (3.4-5.0m Tactical Flanking, Opportunism & Feint)
         // =====================================================================
 
         private void EnterStalkOrbit()
@@ -1112,35 +1302,38 @@ namespace IssizOrman.AI
             _state = JackalState.StalkOrbit;
             _repathTimer = 0f;
             _strafeAngleOffset = 0f;
-            _strafeFlipTimer = UnityEngine.Random.Range(0.95f, 1.65f);
+            _strafeFlipTimer = UnityEngine.Random.Range(1.05f, 1.85f);
 
-            PackRole role = JackalPackCoordinator.GetAssignedRole(this);
+            PackRole role = WolfPackCoordinator.GetAssignedRole(this);
             if (IsAlpha)
             {
-                _minStalkOrbitTimer = _hasCompletedInitialOrbit ? 0.35f : 0.65f;
-                _maxStalkOrbitTimer = UnityEngine.Random.Range(1.25f, 1.95f) * PhaseSpeedScale;
+                _minStalkOrbitTimer = (_hasCompletedInitialOrbit ? 0.28f : 0.48f) * PhaseSpeedScale;
+                _maxStalkOrbitTimer = UnityEngine.Random.Range(1.05f, 1.65f) * PhaseSpeedScale;
             }
             else if (!_hasCompletedInitialOrbit)
             {
-                // Mandatory initial stalk phase so wolves visibly circle Alp instead of rocket-lunging on sight.
                 _minStalkOrbitTimer = role == PackRole.BaitFront
-                    ? UnityEngine.Random.Range(0.55f, 0.90f)
-                    : UnityEngine.Random.Range(1.05f, 1.75f);
-                _maxStalkOrbitTimer = _minStalkOrbitTimer + UnityEngine.Random.Range(0.85f, 1.45f);
+                    ? UnityEngine.Random.Range(0.35f, 0.62f)
+                    : UnityEngine.Random.Range(0.62f, 1.05f);
+                _maxStalkOrbitTimer = _minStalkOrbitTimer + UnityEngine.Random.Range(0.75f, 1.25f);
             }
             else
             {
                 _minStalkOrbitTimer = role == PackRole.BaitFront
-                    ? UnityEngine.Random.Range(0.40f, 0.75f)
-                    : UnityEngine.Random.Range(0.65f, 1.25f);
-                _maxStalkOrbitTimer = _minStalkOrbitTimer + UnityEngine.Random.Range(0.85f, 1.55f);
+                    ? UnityEngine.Random.Range(0.28f, 0.55f)
+                    : UnityEngine.Random.Range(0.48f, 0.88f);
+                _maxStalkOrbitTimer = _minStalkOrbitTimer + UnityEngine.Random.Range(0.75f, 1.30f);
             }
 
             SetPatrolVariant(0);
-            _visualRig?.SetTelegraphing(false);
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+            }
+
             ResetStuckWatchdog();
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = false;
                 RefreshAgentSpeed();
@@ -1164,7 +1357,15 @@ namespace IssizOrman.AI
             float distToTarget = HorizontalDistance(transform.position, _target.position);
             float distFromHome = HorizontalDistance(transform.position, _homePosition);
 
-            if (distToTarget > leashDistance || (distFromHome > leashDistance && distToTarget > DetectionRange))
+            if (IsAlpha)
+            {
+                if (HorizontalDistance(_target.position, _homePosition) > alphaArenaRadius + 10.5f)
+                {
+                    ReturnHome();
+                    return;
+                }
+            }
+            else if (distToTarget > leashDistance || (distFromHome > leashDistance && distToTarget > DetectionRange))
             {
                 ReturnHome();
                 return;
@@ -1177,8 +1378,36 @@ namespace IssizOrman.AI
                 return;
             }
 
-            _minStalkOrbitTimer -= Time.deltaTime;
-            _maxStalkOrbitTimer -= Time.deltaTime;
+            float dt = Time.deltaTime;
+
+            // Flank opportunism: wolves positioned on Alp's blind flank/rear press faster!
+            float orbitTickRate = 1f;
+            Vector3 fromPlayerToWolf = transform.position - _target.position;
+            fromPlayerToWolf.y = 0f;
+            if (fromPlayerToWolf.sqrMagnitude > 0.04f)
+            {
+                float flankDot = Vector3.Dot(WolfPackCoordinator.GetPlayerFacing(_target), fromPlayerToWolf.normalized);
+                if (flankDot < 0.2f)
+                {
+                    orbitTickRate = 1.45f;
+                }
+            }
+
+            _minStalkOrbitTimer -= dt * orbitTickRate;
+            _maxStalkOrbitTimer -= dt;
+
+            // Reactive defensive hop: non-striking flankers evade if Alp sprints right into them swinging!
+            if (!IsAlpha &&
+                !WolfPackCoordinator.HasAttackToken(this) &&
+                _disengageCooldownTimer <= 0f &&
+                distToTarget <= 2.35f &&
+                _targetCombat != null &&
+                _targetCombat.IsAttacking)
+            {
+                _disengageCooldownTimer = reactiveDisengageCooldown;
+                EnterRecoilHop(shortCooldown: true, isReactiveDisengage: true);
+                return;
+            }
 
             // Immediate reflex bite if Alp steps right into jaw range.
             if (distToTarget <= (IsAlpha ? alphaDoubleBiteRange : quickBiteRange))
@@ -1190,7 +1419,7 @@ namespace IssizOrman.AI
                 }
             }
 
-            // Once mandatory stalk beat completes, try committing to a natural bite/pounce.
+            // Once stalk beat completes, commit to bite/pounce/charge.
             if (_minStalkOrbitTimer <= 0f)
             {
                 _hasCompletedInitialOrbit = true;
@@ -1199,13 +1428,13 @@ namespace IssizOrman.AI
                     return;
                 }
 
-                // Pack wolves without an attack token probe Alp with occasional FeintStep tension!
+                // Pack wolves waiting for a Strike Token probe Alp with occasional FeintStep tension!
                 if (!IsAlpha &&
                     _feintCooldownTimer <= 0f &&
-                    distToTarget >= 2.6f &&
+                    distToTarget >= 2.8f &&
                     distToTarget <= 5.2f &&
                     HasClearLineToTarget() &&
-                    JackalPackCoordinator.IsWithinCameraMercyView(this, _target))
+                    WolfPackCoordinator.IsWithinCameraMercyView(this, _target))
                 {
                     EnterFeintStep();
                     return;
@@ -1223,56 +1452,64 @@ namespace IssizOrman.AI
                 return;
             }
 
-            _strafeFlipTimer -= Time.deltaTime;
+            _strafeFlipTimer -= dt;
             if (_strafeFlipTimer <= 0f)
             {
                 _strafeSign = -_strafeSign;
-                _strafeFlipTimer = UnityEngine.Random.Range(0.95f, 1.70f);
+                _strafeFlipTimer = UnityEngine.Random.Range(1.05f, 1.85f);
             }
 
+            float orbitAngSpeed = IsAlpha ? (_isPhase2 ? 52f : 44f) : 44f;
             _strafeAngleOffset = Mathf.Clamp(
-                _strafeAngleOffset + _strafeSign * 36f * Time.deltaTime,
-                -42f,
-                42f);
-            if (Mathf.Abs(_strafeAngleOffset) >= 40f)
+                _strafeAngleOffset + _strafeSign * orbitAngSpeed * dt,
+                -48f,
+                48f);
+            if (Mathf.Abs(_strafeAngleOffset) >= 46f)
             {
                 _strafeSign = -_strafeSign;
             }
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = false;
                 RefreshAgentSpeed();
 
-                _repathTimer -= Time.deltaTime;
+                _repathTimer -= dt;
                 if (_repathTimer <= 0f)
                 {
                     _repathTimer = repathInterval;
-                    Vector3 orbitPos = JackalPackCoordinator.GetStrafeSlotPosition(
+                    Vector3 orbitPos = WolfPackCoordinator.GetStrafeSlotPosition(
                         this,
                         _target,
                         ringDist,
                         _strafeAngleOffset);
-                    Vector3 separated = orbitPos + JackalPackCoordinator.ComputeSeparationOffset(this, 1.95f);
+                    Vector3 separated = orbitPos + WolfPackCoordinator.ComputeSeparationOffset(this, 1.95f);
+                    if (IsAlpha)
+                    {
+                        separated = ClampToAlphaArena(separated);
+                    }
 
                     if (NavMesh.SamplePosition(separated, out NavMeshHit hit, 1.8f, NavMesh.AllAreas))
                     {
                         _agent.SetDestination(hit.position);
                     }
-                    else
+                    else if (NavMesh.SamplePosition(IsAlpha ? ClampToAlphaArena(orbitPos) : orbitPos, out NavMeshHit fbHit, 2.0f, NavMesh.AllAreas))
                     {
-                        _agent.SetDestination(orbitPos);
+                        _agent.SetDestination(fbHit.position);
                     }
                 }
             }
 
-            Vector3 vel = (_agent != null && _agent.enabled && _agent.isOnNavMesh) ? _agent.velocity : Vector3.zero;
+            Vector3 vel = IsAgentReady ? _agent.velocity : Vector3.zero;
             vel.y = 0f;
             if (vel.sqrMagnitude > 0.25f)
             {
                 Vector3 toPlayer = GetDirectionToTarget();
-                Vector3 stalkFacing = (vel.normalized * 0.48f + toPlayer * 0.52f).normalized;
-                _visualRig?.SetFacing(stalkFacing);
+                Vector3 stalkFacing = (vel.normalized * 0.42f + toPlayer * 0.58f).normalized;
+                if (_visualRig != null)
+                {
+                    _visualRig.SetFacing(stalkFacing);
+                }
             }
             else
             {
@@ -1287,20 +1524,28 @@ namespace IssizOrman.AI
         private void EnterFeintStep()
         {
             _state = JackalState.FeintStep;
-            _stateDuration = 0.48f;
+            _stateDuration = 0.46f;
             _stateTimer = _stateDuration;
             _feintCooldownTimer = UnityEngine.Random.Range(3.2f, 5.2f);
-            _feintForwardDist = 0.72f;
+            _feintForwardDist = 0.78f;
             _lungeDirection = GetDirectionToTarget();
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = true;
                 _agent.ResetPath();
             }
 
-            _visualRig?.SetFacing(_lungeDirection);
-            AudioManager.Instance?.PlayWolfGrowlWarn(transform.position, IsAlpha);
+            if (_visualRig != null)
+            {
+                _visualRig.SetFacing(_lungeDirection);
+            }
+
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayWolfGrowlWarn(transform.position, IsAlpha);
+            }
         }
 
         private void UpdateFeintStep()
@@ -1315,21 +1560,22 @@ namespace IssizOrman.AI
             float progress = 1f - Mathf.Clamp01(_stateTimer / Mathf.Max(0.01f, _stateDuration));
 
             _lungeDirection = GetDirectionToTarget();
-            _visualRig?.SetFacing(_lungeDirection);
+            if (_visualRig != null)
+            {
+                _visualRig.SetFacing(_lungeDirection);
+            }
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 if (progress < 0.42f)
                 {
-                    // Quick threatening step forward (0.7m)
                     float stepSpeed = (_feintForwardDist / (_stateDuration * 0.42f)) * EffectiveSpeedMultiplier;
                     MoveBoundedTowardTarget(_lungeDirection, stepSpeed * Time.deltaTime);
                 }
                 else
                 {
-                    // Immediate wary spring back into the stalk ring
-                    float backSpeed = (_feintForwardDist * 0.85f / (_stateDuration * 0.58f)) * EffectiveSpeedMultiplier;
-                    _agent.Move(-_lungeDirection * (backSpeed * Time.deltaTime));
+                    float backSpeed = (_feintForwardDist * 0.90f / (_stateDuration * 0.58f)) * EffectiveSpeedMultiplier;
+                    MoveSafelyOnNavMesh(-_lungeDirection, backSpeed * Time.deltaTime);
                 }
             }
 
@@ -1370,6 +1616,12 @@ namespace IssizOrman.AI
                     return false;
                 }
 
+                if (_isPhase2 && _chargeRushCooldownTimer <= 0f && distToTarget >= 4.0f && distToTarget <= 12.2f)
+                {
+                    EnterTelegraphForAttack(JackalAttackType.AlphaChargeRush);
+                    return true;
+                }
+
                 if (distToTarget <= alphaDoubleBiteRange)
                 {
                     EnterTelegraphForAttack(JackalAttackType.AlphaDoubleMaul);
@@ -1392,7 +1644,7 @@ namespace IssizOrman.AI
 
             if (distToTarget <= quickBiteRange)
             {
-                if (JackalPackCoordinator.TryAcquireAttackToken(this, _target))
+                if (WolfPackCoordinator.TryAcquireAttackToken(this, _target))
                 {
                     EnterTelegraphForAttack(JackalAttackType.QuickJawSnap);
                     return true;
@@ -1403,7 +1655,7 @@ namespace IssizOrman.AI
 
             if (distToTarget <= pounceMaxRange)
             {
-                if (JackalPackCoordinator.TryAcquireAttackToken(this, _target))
+                if (WolfPackCoordinator.TryAcquireAttackToken(this, _target))
                 {
                     EnterTelegraphForAttack(JackalAttackType.PredatorPounce);
                     return true;
@@ -1419,58 +1671,68 @@ namespace IssizOrman.AI
         {
             _pendingAttack = attackType;
             _state = JackalState.Telegraph;
+            _telegraphDustTimer = 0.14f;
             SetPatrolVariant(0);
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = true;
                 _agent.ResetPath();
             }
 
             _lungeDirection = GetDirectionToTarget();
-            _visualRig?.SetFacing(_lungeDirection);
+            if (_visualRig != null)
+            {
+                _visualRig.SetFacing(_lungeDirection);
+                _visualRig.SetTelegraphing(true);
+            }
 
-            // 0.28s close jaw pullback, 0.40-0.45s full haunch-coil pounce telegraph
+            // Skill-rewarding readable anticipation windows (0.38-0.48s normal, 0.52s Alpha heavy, 0.68s Charge Rush)
             switch (attackType)
             {
                 case JackalAttackType.QuickJawSnap:
-                    _stateDuration = 0.28f;
+                    _stateDuration = 0.38f;
                     break;
                 case JackalAttackType.PredatorPounce:
-                    _stateDuration = Mathf.Clamp(BaseTelegraphDuration, 0.38f, 0.45f);
+                    _stateDuration = Mathf.Clamp(BaseTelegraphDuration, 0.40f, 0.48f);
                     break;
                 case JackalAttackType.AlphaDoubleMaul:
-                    _stateDuration = 0.36f * PhaseSpeedScale;
-                    break;
-                case JackalAttackType.AlphaLeapingMaul:
                     _stateDuration = 0.44f * PhaseSpeedScale;
                     break;
+                case JackalAttackType.AlphaLeapingMaul:
+                    _stateDuration = 0.52f * PhaseSpeedScale;
+                    break;
+                case JackalAttackType.AlphaChargeRush:
+                    _stateDuration = 0.68f;
+                    break;
                 default:
-                    _stateDuration = 0.42f;
+                    _stateDuration = 0.44f;
                     break;
             }
 
             _stateTimer = _stateDuration;
 
-            // Layer 1: Natural crouch/coil Animator state + LateUpdate procedural haunch coil
-            _visualRig?.SetTelegraphing(true);
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayWolfSnarlTelegraph(transform.position, IsAlpha);
+            }
 
-            // Layer 2: 3D rising snarl audio cue right at wind-up start
-            AudioManager.Instance?.PlayWolfSnarlTelegraph(transform.position, IsAlpha);
-
-            // Layer 3: Subtle Bloom-safe paw dust puff as rear paws dig into forest dirt
-            int dustCount = (attackType == JackalAttackType.PredatorPounce || attackType == JackalAttackType.AlphaLeapingMaul) ? 6 : 4;
-            EmitPawDustBurst(dustCount, IsAlpha && _isPhase2);
-
-            // Layer 4: Brief Bloom-safe MaterialPropertyBlock eye glint
-            TriggerEyeGlint(Mathf.Min(0.24f, _stateDuration * 0.72f));
+            int dustCount = (attackType == JackalAttackType.AlphaChargeRush) ? 9
+                : ((attackType == JackalAttackType.PredatorPounce || attackType == JackalAttackType.AlphaLeapingMaul) ? 7 : 5);
+            EmitPawDustBurst(dustCount, IsAlpha && (_isPhase2 || attackType == JackalAttackType.AlphaChargeRush));
+            TriggerEyeGlint(Mathf.Min(0.45f, _stateDuration * 0.90f));
         }
 
         private void UpdateTelegraph()
         {
             if (_target == null || IsTargetDead())
             {
-                _visualRig?.SetTelegraphing(false);
+                if (_visualRig != null)
+                {
+                    _visualRig.SetTelegraphing(false);
+                }
+
                 EnterPatrol();
                 return;
             }
@@ -1479,27 +1741,43 @@ namespace IssizOrman.AI
             _stateTimer -= dt;
             float progress = 1f - Mathf.Clamp01(_stateTimer / Mathf.Max(0.01f, _stateDuration));
 
-            // Track target softly during the first 55% of pounce wind-up, then lock direction for fair dodging.
+            // Softly track Alp ONLY during the opening 50%, then lock launch direction cleanly so sideways dodge evades!
             bool isCloseBite = _pendingAttack == JackalAttackType.QuickJawSnap ||
                                _pendingAttack == JackalAttackType.AlphaDoubleMaul;
-            if (isCloseBite || progress < 0.55f)
+            if (progress < 0.50f)
             {
                 _lungeDirection = GetDirectionToTarget();
             }
 
-            _visualRig?.SetFacing(_lungeDirection);
-
-            // Layer 1 weight-shift: subtle 0.22-0.30m backward coil step during wind-up!
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh && progress < 0.75f)
+            if (_visualRig != null)
             {
-                float totalCoilDist = isCloseBite ? 0.18f : 0.28f;
-                float coilSpeed = totalCoilDist / Mathf.Max(0.12f, _stateDuration * 0.75f);
-                _agent.Move(-_lungeDirection * (coilSpeed * dt));
+                _visualRig.SetFacing(_lungeDirection);
+            }
+
+            // Diegetic rear-paw coil step (NavMesh-safe)
+            if (IsAgentReady && progress < 0.72f)
+            {
+                float totalCoilDist = _pendingAttack == JackalAttackType.AlphaChargeRush ? 0.42f : (isCloseBite ? 0.22f : 0.34f);
+                float coilSpeed = totalCoilDist / Mathf.Max(0.12f, _stateDuration * 0.72f);
+                MoveSafelyOnNavMesh(-_lungeDirection, coilSpeed * dt);
+            }
+
+            if (_pendingAttack == JackalAttackType.AlphaChargeRush)
+            {
+                _telegraphDustTimer -= dt;
+                if (_telegraphDustTimer <= 0f)
+                {
+                    _telegraphDustTimer = 0.14f;
+                    EmitPawDustBurst(5, useEmberTint: true);
+                }
             }
 
             if (_stateTimer <= 0f)
             {
-                _visualRig?.SetTelegraphing(false);
+                if (_visualRig != null)
+                {
+                    _visualRig.SetTelegraphing(false);
+                }
 
                 switch (_pendingAttack)
                 {
@@ -1509,6 +1787,9 @@ namespace IssizOrman.AI
                     case JackalAttackType.AlphaDoubleMaul:
                         EnterDoubleMaul();
                         break;
+                    case JackalAttackType.AlphaChargeRush:
+                        EnterAlphaChargeRush();
+                        break;
                     default:
                         EnterPredatorPounce();
                         break;
@@ -1517,21 +1798,28 @@ namespace IssizOrman.AI
         }
 
         // =====================================================================
-        // State: QuickJawSnap (<= 2.2m Close Bite, Narrow Jaw Cone)
+        // State: QuickJawSnap (<= 2.2m Close Bite, Locked Direction + Punishable)
         // =====================================================================
 
         private void EnterQuickJawSnap()
         {
             _state = JackalState.QuickJawSnap;
-            _stateDuration = 0.34f;
+            _stateDuration = 0.32f;
             _stateTimer = _stateDuration;
             _biteStepHitDealt = false;
             _biteSnapSfxPlayed = false;
-            _lungeDirection = GetDirectionToTarget();
-            _stretchWeight = 0.55f;
+            if (_lungeDirection.sqrMagnitude < 0.001f)
+            {
+                _lungeDirection = GetDirectionToTarget();
+            }
 
-            _visualRig?.SetFacing(_lungeDirection);
-            _visualRig?.TriggerAttackSwing();
+            _stretchWeight = 0.62f;
+
+            if (_visualRig != null)
+            {
+                _visualRig.SetFacing(_lungeDirection);
+                _visualRig.TriggerAttackSwing();
+            }
         }
 
         private void UpdateQuickJawSnap()
@@ -1540,41 +1828,51 @@ namespace IssizOrman.AI
             _stateTimer -= dt;
             float elapsed = _stateDuration - _stateTimer;
 
-            // Crisp 0.85m forward lunge during the opening 0.16s
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh && elapsed < 0.16f)
+            // Crisp 1.05m committed snap lunge along locked direction
+            if (IsAgentReady && elapsed < 0.17f)
             {
-                float stepSpeed = (0.85f / 0.16f) * EffectiveSpeedMultiplier;
-                MoveBoundedTowardTarget(_lungeDirection, stepSpeed * dt);
+                float stepSpeed = (1.05f / 0.17f) * EffectiveSpeedMultiplier;
+                MoveCommittedLunge(_lungeDirection, stepSpeed * dt, allowOvershoot: false);
             }
 
-            // Jaw closes at ~0.14s (aligned with Attack clip @ 1.45x)
-            if (!_biteSnapSfxPlayed && elapsed >= 0.13f)
+            if (!_biteSnapSfxPlayed && elapsed >= 0.12f)
             {
                 _biteSnapSfxPlayed = true;
-                AudioManager.Instance?.PlayWolfBiteSnap(transform.position, IsAlpha);
+                AudioManager am = AudioManager.Instance;
+                if (am != null)
+                {
+                    am.PlayWolfBiteSnap(transform.position, IsAlpha);
+                }
             }
 
-            if (!_biteStepHitDealt && elapsed >= 0.14f)
+            if (!_biteStepHitDealt && elapsed >= 0.13f && elapsed <= 0.24f)
             {
-                _biteStepHitDealt = true;
-                TryDealJawConeHit(BaseAttackDamage, 1.32f * VisualScale, maxHalfAngleDeg: 55f, cameraShakeIntensity: 0.14f);
+                if (TryDealJawConeHit(BaseAttackDamage, 1.38f * VisualScale, maxHalfAngleDeg: 58f, cameraShakeIntensity: 0.14f))
+                {
+                    _biteStepHitDealt = true;
+                }
             }
 
             if (_stateTimer <= 0f)
             {
-                EnterRecoilHop(shortCooldown: true);
+                if (_biteStepHitDealt && TryEnterReactiveDisengage(shortCooldown: true))
+                {
+                    return;
+                }
+
+                EnterSkidRecovery(0.44f, 0.38f);
             }
         }
 
         // =====================================================================
-        // State: PredatorPounce (Curved Leap + EaseOutCubic + SkidRecovery)
+        // State: PredatorPounce (Explosive Committed Leap -> Overshoot -> Punish)
         // =====================================================================
 
         private void EnterPredatorPounce()
         {
             _state = JackalState.PredatorPounce;
             bool isAlphaLeap = _pendingAttack == JackalAttackType.AlphaLeapingMaul;
-            _stateDuration = isAlphaLeap ? 0.36f * PhaseSpeedScale : 0.32f;
+            _stateDuration = isAlphaLeap ? 0.36f * PhaseSpeedScale : 0.31f;
             _stateTimer = _stateDuration;
             _pounceHasHit = false;
             _pounceSnapSfxPlayed = false;
@@ -1590,14 +1888,24 @@ namespace IssizOrman.AI
 
             float targetDist = _target != null
                 ? HorizontalDistance(transform.position, _target.position)
-                : 3.4f;
-            float maxDist = isAlphaLeap ? 4.8f : 3.9f;
-            _pounceTravelDistance = Mathf.Clamp(targetDist + 0.35f, 2.2f, maxDist);
+                : 3.6f;
+            float maxDist = isAlphaLeap ? 6.2f : 5.2f;
+            // Lead decisively past target so sideways dodge makes wolf overshoot cleanly into punish skid!
+            _pounceTravelDistance = Mathf.Clamp(targetDist + 1.15f, 3.0f, maxDist);
 
-            _visualRig?.SetFacing(_lungeDirection);
-            _visualRig?.TriggerLunge();
-            AudioManager.Instance?.PlayWolfPounceWhoosh(transform.position, IsAlpha);
-            EmitPawDustBurst(5, IsAlpha && _isPhase2);
+            if (_visualRig != null)
+            {
+                _visualRig.SetFacing(_lungeDirection);
+                _visualRig.TriggerLunge();
+            }
+
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayWolfPounceWhoosh(transform.position, IsAlpha);
+            }
+
+            EmitPawDustBurst(6, IsAlpha && _isPhase2);
         }
 
         private void UpdatePredatorPounce()
@@ -1606,44 +1914,48 @@ namespace IssizOrman.AI
             _stateTimer -= Time.deltaTime;
             float t = 1f - Mathf.Clamp01(_stateTimer / Mathf.Max(0.01f, _stateDuration));
 
-            // EaseOutCubic: fast launch, natural mid-air deceleration (zero negative-base Pow!)
+            // EaseOutCubic: explosive launch, smooth landing momentum (zero negative-base Pow!)
             float inv = Mathf.Clamp01(1f - t);
             float ease = 1f - (inv * inv * inv);
             float deltaForward = (ease - _pouncePrevEase) * _pounceTravelDistance * EffectiveSpeedMultiplier;
             _pouncePrevEase = ease;
 
-            // Subtle natural curved approach arc (+/- 0.25m lateral arc along sine wave)
+            // Subtle natural curved approach arc (+/- 0.24m lateral arc along sine wave)
             float arcSin = Mathf.Clamp01(Mathf.Sin(t * Mathf.PI));
-            float lateralNow = _pounceCurveSign * (isAlphaLeap ? 0.30f : 0.24f) * arcSin;
+            float lateralNow = _pounceCurveSign * (isAlphaLeap ? 0.28f : 0.22f) * arcSin;
             float deltaLateral = lateralNow - _pouncePrevLateral;
             _pouncePrevLateral = lateralNow;
 
-            // Parabolic leap height applied purely on the visual rig in LateUpdate so NavMesh stays grounded!
-            _visualArcY = (isAlphaLeap ? 0.50f : 0.42f) * 4f * t * (1f - t);
+            // Parabolic leap height applied purely on visual rig in LateUpdate so NavMesh stays grounded!
+            _visualArcY = (isAlphaLeap ? 0.54f : 0.44f) * 4f * t * (1f - t);
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 Vector3 right = new Vector3(_lungeDirection.z, 0f, -_lungeDirection.x);
-                MoveBoundedTowardTarget(_lungeDirection, deltaForward);
+                MoveCommittedLunge(_lungeDirection, deltaForward, allowOvershoot: !_pounceHasHit);
                 if (Mathf.Abs(deltaLateral) > 0.0001f)
                 {
-                    _agent.Move(right * deltaLateral);
+                    MoveSafelyOnNavMesh(right, deltaLateral);
                 }
             }
 
-            if (!_pounceHasHit && t >= 0.22f)
+            if (!_pounceHasHit && t >= 0.18f && t <= 0.78f)
             {
                 int dmg = isAlphaLeap
                     ? 24
                     : Mathf.Max(16, Mathf.RoundToInt(BaseAttackDamage * 1.33f));
                 float shake = isAlphaLeap ? 0.28f : 0.16f;
-                if (TryDealJawConeHit(dmg, lungeHitRadius * VisualScale, maxHalfAngleDeg: 68f, cameraShakeIntensity: shake))
+                if (TryDealJawConeHit(dmg, lungeHitRadius * VisualScale, maxHalfAngleDeg: 66f, cameraShakeIntensity: shake))
                 {
                     _pounceHasHit = true;
                     if (!_pounceSnapSfxPlayed)
                     {
                         _pounceSnapSfxPlayed = true;
-                        AudioManager.Instance?.PlayWolfBiteSnap(transform.position, IsAlpha);
+                        AudioManager am = AudioManager.Instance;
+                        if (am != null)
+                        {
+                            am.PlayWolfBiteSnap(transform.position, IsAlpha);
+                        }
                     }
                 }
             }
@@ -1651,7 +1963,11 @@ namespace IssizOrman.AI
             if (!_pounceSnapSfxPlayed && t >= 0.62f)
             {
                 _pounceSnapSfxPlayed = true;
-                AudioManager.Instance?.PlayWolfBiteSnap(transform.position, IsAlpha);
+                AudioManager am = AudioManager.Instance;
+                if (am != null)
+                {
+                    am.PlayWolfBiteSnap(transform.position, IsAlpha);
+                }
             }
 
             if (_stateTimer <= 0f)
@@ -1659,31 +1975,132 @@ namespace IssizOrman.AI
                 _visualArcY = 0f;
                 if (_pounceHasHit)
                 {
-                    EnterRecoilHop(shortCooldown: false);
+                    if (TryEnterReactiveDisengage(shortCooldown: false))
+                    {
+                        return;
+                    }
+
+                    EnterSkidRecovery(isAlphaLeap ? 0.46f * PhaseSpeedScale : 0.42f, 0.45f);
                 }
                 else
                 {
-                    // Player dodged the leap -> overshoot skid recovery punish window (0.36s)!
-                    EnterSkidRecovery();
+                    // Player dodged the leap -> generous punishable skid recovery window (0.48-0.54s)!
+                    EnterSkidRecovery(isAlphaLeap ? 0.54f * PhaseSpeedScale : 0.48f, 0.88f);
                 }
             }
         }
 
         // =====================================================================
-        // State: SkidRecovery (0.36s Overshoot Braking Window When Alp Dodges)
+        // State: AlphaChargeRush (Phase 2 Boss Dodgeable Long-Range Arena Dash)
         // =====================================================================
 
-        private void EnterSkidRecovery()
+        private void EnterAlphaChargeRush()
+        {
+            _state = JackalState.AlphaChargeRush;
+            _stateDuration = 0.56f;
+            _stateTimer = _stateDuration;
+            _chargeRushCooldownTimer = UnityEngine.Random.Range(5.5f, 7.4f);
+            _chargeRushDustTimer = 0f;
+            _chargeRushHasHit = false;
+            _chargeRushMovedDist = 0f;
+            _visualArcY = 0f;
+            _stretchWeight = 1.0f;
+
+            if (_lungeDirection.sqrMagnitude < 0.001f)
+            {
+                _lungeDirection = GetDirectionToTarget();
+            }
+
+            float targetDist = _target != null ? HorizontalDistance(transform.position, _target.position) : 7.5f;
+            _chargeRushTravelDist = Mathf.Clamp(targetDist + 2.8f, 7.6f, 11.2f);
+
+            if (_visualRig != null)
+            {
+                _visualRig.SetFacing(_lungeDirection);
+                _visualRig.TriggerLunge();
+            }
+
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayWolfPounceWhoosh(transform.position, true);
+            }
+
+            EmitPawDustBurst(10, useEmberTint: true);
+        }
+
+        private void UpdateAlphaChargeRush()
+        {
+            float dt = Time.deltaTime;
+            _stateTimer -= dt;
+            float t = 1f - Mathf.Clamp01(_stateTimer / Mathf.Max(0.01f, _stateDuration));
+
+            float rushSpeed = 15.8f * EffectiveSpeedMultiplier * Mathf.Lerp(1.15f, 0.85f, t);
+            float step = rushSpeed * dt;
+
+            _chargeRushDustTimer -= dt;
+            if (_chargeRushDustTimer <= 0f)
+            {
+                _chargeRushDustTimer = 0.065f;
+                EmitPawDustBurst(4, useEmberTint: true);
+            }
+
+            bool blockedByPillarOrWall = !TryStepAlphaArenaCharge(_lungeDirection, step);
+            _chargeRushMovedDist += step;
+
+            if (!_chargeRushHasHit && t >= 0.08f)
+            {
+                if (TryDealJawConeHit(26, 1.55f * VisualScale, maxHalfAngleDeg: 72f, cameraShakeIntensity: 0.30f))
+                {
+                    _chargeRushHasHit = true;
+                    AudioManager am = AudioManager.Instance;
+                    if (am != null)
+                    {
+                        am.PlayWolfBiteSnap(transform.position, true);
+                    }
+                }
+            }
+
+            if (blockedByPillarOrWall)
+            {
+                // Baited Alpha into pillar or arena rim -> heavy impact dust & extended 0.84s punish window!
+                EmitAlphaGroundSlamBurst();
+                CameraFollow3D cam = CameraFollow3D.Instance;
+                if (cam != null)
+                {
+                    cam.Shake(0.26f, 0.18f);
+                }
+
+                EnterSkidRecovery(0.84f, 0.25f);
+                return;
+            }
+
+            if (_stateTimer <= 0f || _chargeRushMovedDist >= _chargeRushTravelDist)
+            {
+                EnterSkidRecovery(0.70f, 1.25f);
+            }
+        }
+
+        // =====================================================================
+        // State: SkidRecovery (0.42-0.58s Punishable Recovery After Lunge/Rush)
+        // =====================================================================
+
+        private void EnterSkidRecovery(float durationOverride = -1f, float skidDistance = 0.85f)
         {
             _state = JackalState.SkidRecovery;
-            _stateDuration = 0.36f * PhaseSpeedScale;
+            _stateDuration = durationOverride > 0f ? durationOverride : (0.48f * PhaseSpeedScale);
             _stateTimer = _stateDuration;
+            _skidTotalDistance = Mathf.Max(0.15f, skidDistance);
             _visualArcY = 0f;
-            JackalPackCoordinator.ReleaseAttackToken(this);
+            WolfPackCoordinator.ReleaseAttackToken(this);
 
             TriggerWolfLand();
-            EmitPawDustBurst(6, IsAlpha && _isPhase2);
-            AudioManager.Instance?.PlayWolfPawFootstep(transform.position, IsAlpha, isSkid: true);
+            EmitPawDustBurst(7, IsAlpha && _isPhase2);
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayWolfPawFootstep(transform.position, IsAlpha, isSkid: true);
+            }
         }
 
         private void UpdateSkidRecovery()
@@ -1692,46 +2109,45 @@ namespace IssizOrman.AI
             _stateTimer -= dt;
             float t = 1f - Mathf.Clamp01(_stateTimer / Mathf.Max(0.01f, _stateDuration));
 
-            // Smooth decelerating 0.65m overshoot skid along leap momentum
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady && _skidTotalDistance > 0.1f)
             {
-                float skidSpeed = (0.65f * 2f * Mathf.Clamp01(1f - t)) / Mathf.Max(0.1f, _stateDuration);
-                MoveBoundedTowardTarget(_lungeDirection, skidSpeed * EffectiveSpeedMultiplier * dt);
+                float skidSpeed = (_skidTotalDistance * 2f * Mathf.Clamp01(1f - t)) / Mathf.Max(0.12f, _stateDuration);
+                MoveSafelyOnNavMesh(_lungeDirection, skidSpeed * EffectiveSpeedMultiplier * dt);
             }
 
             if (_stateTimer <= 0f)
             {
                 _attackCooldownTimer = IsAlpha
-                    ? UnityEngine.Random.Range(0.75f, 1.10f) * PhaseSpeedScale
-                    : UnityEngine.Random.Range(1.05f, 1.55f);
+                    ? UnityEngine.Random.Range(0.72f, 1.05f) * PhaseSpeedScale
+                    : UnityEngine.Random.Range(0.95f, 1.45f);
 
-                if (_target != null && !IsTargetDead() && HorizontalDistance(transform.position, _target.position) < 2.3f && !IsAlpha)
-                {
-                    EnterRecoilHop(shortCooldown: true);
-                }
-                else
-                {
-                    EnterStalkOrbit();
-                }
+                EnterStalkOrbit();
             }
         }
 
         // =====================================================================
-        // State: Alpha DoubleMaul (Left-Right Curved Double Bite)
+        // State: Alpha DoubleMaul (Rhythmic Left-Right Curved Double Snap)
         // =====================================================================
 
         private void EnterDoubleMaul()
         {
             _state = JackalState.DoubleMaul;
             _doubleMaulStep = 0;
-            _subActionTimer = 0.30f * PhaseSpeedScale;
+            _subActionTimer = 0.34f * PhaseSpeedScale;
             _biteStepHitDealt = false;
             _biteSnapSfxPlayed = false;
-            _lungeDirection = GetDirectionToTarget();
-            _stretchWeight = 0.65f;
+            if (_lungeDirection.sqrMagnitude < 0.001f)
+            {
+                _lungeDirection = GetDirectionToTarget();
+            }
 
-            _visualRig?.SetFacing(_lungeDirection);
-            _visualRig?.TriggerAttackSwing();
+            _stretchWeight = 0.68f;
+
+            if (_visualRig != null)
+            {
+                _visualRig.SetFacing(_lungeDirection);
+                _visualRig.TriggerAttackSwing();
+            }
         }
 
         private void UpdateDoubleMaul()
@@ -1741,19 +2157,23 @@ namespace IssizOrman.AI
 
             if (_doubleMaulStep == 0)
             {
-                if (_agent != null && _agent.enabled && _agent.isOnNavMesh && _subActionTimer > 0.12f)
+                if (IsAgentReady && _subActionTimer > 0.14f)
                 {
-                    Vector3 leftCurve = (_lungeDirection - new Vector3(_lungeDirection.z, 0f, -_lungeDirection.x) * 0.25f).normalized;
-                    MoveBoundedTowardTarget(leftCurve, 4.8f * EffectiveSpeedMultiplier * dt);
+                    Vector3 leftCurve = (_lungeDirection - new Vector3(_lungeDirection.z, 0f, -_lungeDirection.x) * 0.24f).normalized;
+                    MoveCommittedLunge(leftCurve, 5.2f * EffectiveSpeedMultiplier * dt, allowOvershoot: false);
                 }
 
-                if (!_biteSnapSfxPlayed && _subActionTimer <= 0.18f)
+                if (!_biteSnapSfxPlayed && _subActionTimer <= 0.20f)
                 {
                     _biteSnapSfxPlayed = true;
-                    AudioManager.Instance?.PlayWolfBiteSnap(transform.position, true);
+                    AudioManager am = AudioManager.Instance;
+                    if (am != null)
+                    {
+                        am.PlayWolfBiteSnap(transform.position, true);
+                    }
                 }
 
-                if (!_biteStepHitDealt && _subActionTimer <= 0.17f)
+                if (!_biteStepHitDealt && _subActionTimer <= 0.19f)
                 {
                     _biteStepHitDealt = true;
                     TryDealJawConeHit(16, 1.55f * VisualScale, maxHalfAngleDeg: 65f, cameraShakeIntensity: 0.20f);
@@ -1761,32 +2181,53 @@ namespace IssizOrman.AI
 
                 if (_subActionTimer <= 0f)
                 {
-                    // Second deeper right-curved bite re-aimed at Alp!
+                    // Brief rhythmic beat before snapping right-curved second bite!
                     _doubleMaulStep = 1;
-                    _subActionTimer = 0.32f * PhaseSpeedScale;
+                    _subActionTimer = 0.18f * PhaseSpeedScale;
+                    _lungeDirection = GetDirectionToTarget();
+                    if (_visualRig != null)
+                    {
+                        _visualRig.SetFacing(_lungeDirection);
+                    }
+
+                    EmitPawDustBurst(4, _isPhase2);
+                }
+            }
+            else if (_doubleMaulStep == 1)
+            {
+                if (_subActionTimer <= 0f)
+                {
+                    _doubleMaulStep = 2;
+                    _subActionTimer = 0.34f * PhaseSpeedScale;
                     _biteStepHitDealt = false;
                     _biteSnapSfxPlayed = false;
-                    _lungeDirection = GetDirectionToTarget();
-                    _stretchWeight = 0.75f;
-                    _visualRig?.SetFacing(_lungeDirection);
-                    _visualRig?.TriggerAttackSwing();
+                    _stretchWeight = 0.78f;
+                    if (_visualRig != null)
+                    {
+                        _visualRig.SetFacing(_lungeDirection);
+                        _visualRig.TriggerAttackSwing();
+                    }
                 }
             }
             else
             {
-                if (_agent != null && _agent.enabled && _agent.isOnNavMesh && _subActionTimer > 0.14f)
+                if (IsAgentReady && _subActionTimer > 0.14f)
                 {
-                    Vector3 rightCurve = (_lungeDirection + new Vector3(_lungeDirection.z, 0f, -_lungeDirection.x) * 0.25f).normalized;
-                    MoveBoundedTowardTarget(rightCurve, 6.0f * EffectiveSpeedMultiplier * dt);
+                    Vector3 rightCurve = (_lungeDirection + new Vector3(_lungeDirection.z, 0f, -_lungeDirection.x) * 0.24f).normalized;
+                    MoveCommittedLunge(rightCurve, 6.2f * EffectiveSpeedMultiplier * dt, allowOvershoot: false);
                 }
 
-                if (!_biteSnapSfxPlayed && _subActionTimer <= 0.19f)
+                if (!_biteSnapSfxPlayed && _subActionTimer <= 0.20f)
                 {
                     _biteSnapSfxPlayed = true;
-                    AudioManager.Instance?.PlayWolfBiteSnap(transform.position, true);
+                    AudioManager am = AudioManager.Instance;
+                    if (am != null)
+                    {
+                        am.PlayWolfBiteSnap(transform.position, true);
+                    }
                 }
 
-                if (!_biteStepHitDealt && _subActionTimer <= 0.18f)
+                if (!_biteStepHitDealt && _subActionTimer <= 0.19f)
                 {
                     _biteStepHitDealt = true;
                     TryDealJawConeHit(18, 1.65f * VisualScale, maxHalfAngleDeg: 68f, cameraShakeIntensity: 0.26f);
@@ -1794,57 +2235,69 @@ namespace IssizOrman.AI
 
                 if (_subActionTimer <= 0f)
                 {
-                    EnterRecoilHop(shortCooldown: false);
+                    EnterSkidRecovery(0.50f * PhaseSpeedScale, 0.55f);
                 }
             }
         }
 
         // =====================================================================
-        // State: RecoilHop (Hit-and-Run Spring Back & Pack Relay)
+        // State: RecoilHop (Reactive 2.5-3.2m Disengage & Flank Relay)
         // =====================================================================
 
-        private void EnterRecoilHop(bool shortCooldown)
+        private bool TryEnterReactiveDisengage(bool shortCooldown)
+        {
+            if (IsAlpha || IsDead || _disengageCooldownTimer > 0f)
+            {
+                return false;
+            }
+
+            if (UnityEngine.Random.value > reactiveDisengageChance)
+            {
+                return false;
+            }
+
+            _disengageCooldownTimer = reactiveDisengageCooldown;
+            EnterRecoilHop(shortCooldown, isReactiveDisengage: true);
+            return true;
+        }
+
+        private void EnterRecoilHop(bool shortCooldown, bool isReactiveDisengage = false)
         {
             _state = JackalState.RecoilHop;
-            _stateDuration = 0.30f * PhaseSpeedScale;
+            _stateDuration = (isReactiveDisengage ? 0.34f : 0.30f) * PhaseSpeedScale;
             _stateTimer = _stateDuration;
             _visualArcY = 0f;
-            JackalPackCoordinator.ReleaseAttackToken(this);
+            WolfPackCoordinator.ReleaseAttackToken(this);
             ResetStuckWatchdog();
 
             _attackCooldownTimer = IsAlpha
                 ? UnityEngine.Random.Range(0.70f, 1.05f) * PhaseSpeedScale
-                : (shortCooldown ? UnityEngine.Random.Range(0.85f, 1.25f) : UnityEngine.Random.Range(1.10f, 1.65f));
+                : (shortCooldown ? UnityEngine.Random.Range(0.85f, 1.25f) : UnityEngine.Random.Range(1.05f, 1.55f));
 
-            Vector3 awayFromPlayer = _target != null
-                ? (transform.position - _target.position)
-                : -transform.forward;
-            awayFromPlayer.y = 0f;
-            if (awayFromPlayer.sqrMagnitude < 0.001f)
-            {
-                awayFromPlayer = -transform.forward;
-            }
-
-            awayFromPlayer.Normalize();
-            Vector3 lateral = new Vector3(awayFromPlayer.z, 0f, -awayFromPlayer.x) * (_strafeSign * 0.42f);
-            _recoilDir = (awayFromPlayer + lateral).normalized;
-            _recoilDistance = IsAlpha ? 1.55f : UnityEngine.Random.Range(1.45f, 1.85f);
+            _recoilDistance = isReactiveDisengage
+                ? UnityEngine.Random.Range(2.5f, 3.2f)
+                : (IsAlpha ? 1.85f : UnityEngine.Random.Range(1.65f, 2.15f));
+            _recoilDir = PickSafeRecoilDirection(_recoilDistance);
 
             if (_target != null)
             {
-                // Rotate to a new sector so a packmate can step into the opening.
-                JackalPackCoordinator.ReserveFlankSlot(this, _target, StalkRingDistance, forceNewSlot: true);
+                WolfPackCoordinator.ReserveFlankSlot(this, _target, StalkRingDistance, forceNewSlot: true);
             }
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = true;
                 _agent.ResetPath();
             }
 
             TriggerWolfLand();
-            AudioManager.Instance?.PlayWolfPounceWhoosh(transform.position, IsAlpha);
-            EmitPawDustBurst(4, IsAlpha && _isPhase2);
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayWolfPounceWhoosh(transform.position, IsAlpha);
+            }
+
+            EmitPawDustBurst(5, IsAlpha && _isPhase2);
         }
 
         private void UpdateRecoilHop()
@@ -1867,21 +2320,20 @@ namespace IssizOrman.AI
             _stateTimer -= dt;
             float t = 1f - Mathf.Clamp01(_stateTimer / Mathf.Max(0.01f, _stateDuration));
 
-            // Keep eyes locked on Alp while hopping backward-diagonally
             FaceTarget();
-            _visualArcY = 0.22f * 4f * t * (1f - t);
+            _visualArcY = 0.26f * 4f * t * (1f - t);
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
-                float hopSpeed = (_recoilDistance / Mathf.Max(0.1f, _stateDuration)) * Mathf.Lerp(1.35f, 0.55f, t);
-                _agent.Move(_recoilDir * (hopSpeed * EffectiveSpeedMultiplier * dt));
+                float hopSpeed = (_recoilDistance / Mathf.Max(0.1f, _stateDuration)) * Mathf.Lerp(1.38f, 0.55f, t);
+                MoveSafelyOnNavMesh(_recoilDir, hopSpeed * EffectiveSpeedMultiplier * dt);
             }
 
             if (_stateTimer <= 0f)
             {
                 _visualArcY = 0f;
                 float distToTarget = HorizontalDistance(transform.position, _target.position);
-                if (distToTarget <= StalkRingDistance + 2.0f)
+                if (distToTarget <= StalkRingDistance + 2.2f)
                 {
                     EnterStalkOrbit();
                 }
@@ -1893,35 +2345,54 @@ namespace IssizOrman.AI
         }
 
         // =====================================================================
-        // Alpha Boss: AlphaCommandHowl + Phase 2 AlphaGroundSlam (ZERO Red Ring!)
+        // Alpha Boss: Enrage Howl (<= 55% HP), Command Howl & Ground Slam
         // =====================================================================
 
         private void EnterAlphaCommandHowl()
         {
             _state = JackalState.AlphaCommandHowl;
-            bool isPhase2Burst = _pendingPhase2Howl;
+            bool isEnrageBurst = _pendingPhase2Howl;
             _pendingPhase2Howl = false;
+            _isEnrageTransition = isEnrageBurst;
             _commandHowlCooldownTimer = bossCommandHowlCooldown;
-            _stateDuration = 0.85f * PhaseSpeedScale;
+            _stateDuration = isEnrageBurst ? 0.95f : (0.82f * PhaseSpeedScale);
             _stateTimer = _stateDuration;
             _alphaHowlTriggeredBuff = false;
             _visualArcY = 0f;
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = true;
                 _agent.ResetPath();
             }
 
-            _visualRig?.SetTelegraphing(false);
-            // Use Idle_2 body base + LateUpdate skyward Neck/Head tilt (-38 deg)!
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+            }
+
             SetPatrolVariant(1);
             FaceTarget();
-            TriggerEyeGlint(0.55f);
-            AudioManager.Instance?.PlayAlphaHowlCommand(transform.position, true);
+            TriggerEyeGlint(isEnrageBurst ? 0.90f : 0.55f);
 
-            // First Phase 2 Command Howl summons 2 reinforcement Normal Jackals cleanly on NavMesh!
-            if ((isPhase2Burst || _isPhase2) && !_hasSummonedReinforcements)
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayAlphaHowlCommand(transform.position, true);
+            }
+
+            if (isEnrageBurst)
+            {
+                CameraFollow3D cam = CameraFollow3D.Instance;
+                if (cam != null)
+                {
+                    cam.Shake(0.22f, 0.35f);
+                }
+
+                EmitPawDustBurst(10, useEmberTint: true);
+            }
+
+            if ((isEnrageBurst || _isPhase2) && !_hasSummonedReinforcements)
             {
                 _hasSummonedReinforcements = true;
                 SpawnBossReinforcements(2);
@@ -1937,23 +2408,33 @@ namespace IssizOrman.AI
             if (!_alphaHowlTriggeredBuff && progress >= 0.35f)
             {
                 _alphaHowlTriggeredBuff = true;
-                JackalPackCoordinator.BroadcastAlphaCommandBuff(
+                WolfPackCoordinator.BroadcastAlphaCommandBuff(
                     transform.position,
                     radius: 22f,
-                    duration: 6.0f,
-                    speedMultiplier: 1.15f,
+                    duration: 6.5f,
+                    speedMult: 1.18f,
                     target: _target,
-                    alphaSource: this);
+                    alpha: this);
             }
 
             if (_stateTimer <= 0f)
             {
                 SetPatrolVariant(0);
+                bool wasEnrage = _isEnrageTransition;
+                _isEnrageTransition = false;
 
-                // In Phase 2 (<= 50% HP), chain directly into natural AlphaGroundSlam!
                 if (_isPhase2 && _target != null && !IsTargetDead())
                 {
-                    EnterAlphaGroundSlam();
+                    float dist = HorizontalDistance(transform.position, _target.position);
+                    if (wasEnrage && dist >= 4.2f && HasClearLineToTarget())
+                    {
+                        _chargeRushCooldownTimer = 0f;
+                        EnterTelegraphForAttack(JackalAttackType.AlphaChargeRush);
+                    }
+                    else
+                    {
+                        EnterAlphaGroundSlam();
+                    }
                 }
                 else
                 {
@@ -1972,16 +2453,25 @@ namespace IssizOrman.AI
             _visualArcY = 0f;
             SetPatrolVariant(0);
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = true;
                 _agent.ResetPath();
             }
 
             FaceTarget();
-            _visualRig?.SetTelegraphing(true);
-            TriggerEyeGlint(0.42f);
-            AudioManager.Instance?.PlayWolfSnarlTelegraph(transform.position, true);
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(true);
+            }
+
+            TriggerEyeGlint(0.48f);
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayWolfSnarlTelegraph(transform.position, true);
+            }
+
             EmitPawDustBurst(7, useEmberTint: true);
         }
 
@@ -1993,7 +2483,6 @@ namespace IssizOrman.AI
 
             if (!_alphaSlamReleased)
             {
-                // Natural wind-up: swirling dust/earth puffs around Alpha's paws instead of a red arcade circle
                 _alphaGatherDustTimer -= dt;
                 if (_alphaGatherDustTimer <= 0f)
                 {
@@ -2005,25 +2494,41 @@ namespace IssizOrman.AI
                 {
                     _alphaSlamReleased = true;
                     ExecuteAlphaGroundSlamImpact();
-                    _stateTimer = 0.38f * PhaseSpeedScale;
+                    _stateTimer = 0.44f * PhaseSpeedScale;
                 }
             }
             else if (_stateTimer <= 0f)
             {
-                _visualRig?.SetTelegraphing(false);
+                if (_visualRig != null)
+                {
+                    _visualRig.SetTelegraphing(false);
+                }
+
                 EnterRecoilHop(shortCooldown: false);
             }
         }
 
         private void ExecuteAlphaGroundSlamImpact()
         {
-            _visualRig?.SetTelegraphing(false);
-            // Trigger Jump_ToIdle heavy front-paw slam clip!
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+            }
+
             TriggerWolfSlam();
             EmitAlphaGroundSlamBurst();
 
-            AudioManager.Instance?.PlayBossShockwave(transform.position);
-            CameraFollow3D.Instance?.Shake(0.36f, 0.22f);
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayBossShockwave(transform.position);
+            }
+
+            CameraFollow3D cam = CameraFollow3D.Instance;
+            if (cam != null)
+            {
+                cam.Shake(0.36f, 0.22f);
+            }
 
             if (_target != null && !IsTargetDead())
             {
@@ -2057,10 +2562,10 @@ namespace IssizOrman.AI
             for (int i = 0; i < count; i++)
             {
                 float angleRad = (baseAngle + i * (360f / count) + UnityEngine.Random.Range(-20f, 20f)) * Mathf.Deg2Rad;
-                Vector3 offset = new Vector3(Mathf.Cos(angleRad), 0f, Mathf.Sin(angleRad)) * UnityEngine.Random.Range(5.2f, 7.2f);
-                Vector3 candidate = transform.position + offset;
+                Vector3 offset = new Vector3(Mathf.Cos(angleRad), 0f, Mathf.Sin(angleRad)) * UnityEngine.Random.Range(5.0f, 7.0f);
+                Vector3 candidate = ClampToAlphaArena(transform.position + offset);
 
-                Vector3 spawnPos = transform.position + offset.normalized * 2.5f;
+                Vector3 spawnPos = ClampToAlphaArena(transform.position + offset.normalized * 2.5f);
                 if (NavMesh.SamplePosition(candidate, out NavMeshHit hit, 4.0f, NavMesh.AllAreas))
                 {
                     spawnPos = hit.position;
@@ -2074,7 +2579,7 @@ namespace IssizOrman.AI
                 JackalAI spawnedAI = spawned.GetComponent<JackalAI>();
                 if (spawnedAI != null && _target != null)
                 {
-                    spawnedAI.ReceivePackAlert(_target);
+                    spawnedAI.ReceivePackAlert(_target, 0.20f + i * 0.16f, (i & 1) == 0 ? 1f : -1f);
                 }
             }
         }
@@ -2096,13 +2601,30 @@ namespace IssizOrman.AI
 
                 if (_target != null && !IsTargetDead())
                 {
+                    if (_queuedReactiveDisengage)
+                    {
+                        _queuedReactiveDisengage = false;
+                        _recentHitCount = 0;
+                        _lastHitWasHeavy = false;
+                        _disengageCooldownTimer = reactiveDisengageCooldown;
+                        EnterRecoilHop(shortCooldown: true, isReactiveDisengage: true);
+                        return;
+                    }
+
                     float dist = HorizontalDistance(transform.position, _target.position);
-                    // Hit-and-run: after heavy combo pressure or when cornered up close, spring back into the pack ring!
-                    if (!IsAlpha && (dist < 2.2f || _recentHitCount >= 2 || _lastHitWasHeavy))
+                    if (!IsAlpha && (_recentHitCount >= 2 || _lastHitWasHeavy))
                     {
                         _recentHitCount = 0;
                         _lastHitWasHeavy = false;
-                        EnterRecoilHop(shortCooldown: true);
+                        if (TryEnterReactiveDisengage(shortCooldown: true))
+                        {
+                            return;
+                        }
+                    }
+
+                    if (!IsAlpha && dist < 2.1f)
+                    {
+                        EnterRecoilHop(shortCooldown: true, isReactiveDisengage: false);
                     }
                     else
                     {
@@ -2123,51 +2645,78 @@ namespace IssizOrman.AI
                 return;
             }
 
-            AudioManager.Instance?.PlayWolfHitYelp(transform.position, IsAlpha);
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayWolfHitYelp(transform.position, IsAlpha);
+            }
 
             if (_target == null)
             {
-                ResolveTarget();
+                ResolveTarget(allowTagSearch: true);
             }
 
             if (!_hasAlertedPack && _target != null)
             {
                 _hasAlertedPack = true;
-                JackalPackCoordinator.AlertNearby(transform.position, packAlertRadius, _target, this);
+                WolfPackCoordinator.AlertNearby(transform.position, EffectivePackAlertRadius, _target, this);
             }
 
-            // Track heavy combo pressure so pack wolves recoil-hop out instead of face-tanking 3 hits.
+            // Track consecutive combo hits so wolves reactively disengage instead of acting like stationary punching bags!
             _recentHitCount++;
-            _recentHitWindowTimer = 1.15f;
+            _recentHitWindowTimer = 1.45f;
             if (amount >= 30)
             {
                 _lastHitWasHeavy = true;
             }
 
-            // Trigger Alpha Boss Phase 2 at <= 50% HP!
-            if (IsAlpha && !_isPhase2 && _health != null && _health.NormalizedHealth <= 0.5f)
+            // Trigger Alpha Boss Phase 2 Enrage at <= 65% HP!
+            if (IsAlpha && !_isPhase2 && _health != null && _health.NormalizedHealth <= 0.65f)
             {
                 _isPhase2 = true;
                 _pendingPhase2Howl = true;
-                GameManager.Instance?.ShowToast("Kara Çakal öfkelendi — Sürü çağrısı!");
+                _chargeRushCooldownTimer = 0.8f;
+                GameManager gm = GameManager.Instance;
+                if (gm != null)
+                {
+                    gm.ShowToast(LocalizationService.Pick(
+                        "Boz Alaca öfkelendi — Sürü çağrısı!",
+                        "Boz Alaca is enraged — Pack call!"));
+                }
             }
 
             Vector3 knockDir = hitDirection;
             knockDir.y = 0f;
-            if (knockDir.sqrMagnitude > 0.001f && _agent != null && _agent.enabled && _agent.isOnNavMesh && !_isTraversingOffMeshLink)
+            if (knockDir.sqrMagnitude > 0.001f && IsAgentReady && !_isTraversingOffMeshLink)
             {
-                float knockAmount = IsAlpha ? 0.16f : 0.42f;
-                _agent.Move(knockDir.normalized * knockAmount);
+                float knockAmount = IsAlpha ? 0.12f : 0.40f;
+                MoveSafelyOnNavMesh(knockDir.normalized, knockAmount);
             }
 
-            // Alpha resists stagger during active heavy attacks / command howl / ground slam.
+            // Alpha resists stagger during active heavy attacks, external hyper-armor, or poise window (prevents light-attack stun-lock!)
             if (_isTraversingOffMeshLink ||
+                HasExternalHyperArmor ||
                 (IsAlpha && (_state == JackalState.PredatorPounce ||
                              _state == JackalState.DoubleMaul ||
                              _state == JackalState.AlphaCommandHowl ||
-                             _state == JackalState.AlphaGroundSlam)))
+                             _state == JackalState.AlphaGroundSlam ||
+                             _state == JackalState.AlphaChargeRush)))
             {
                 return;
+            }
+
+            if (IsAlpha && amount < 38)
+            {
+                _bossPoiseLightHitCounter++;
+                if (_bossPoiseLightHitCounter < 3)
+                {
+                    return;
+                }
+                _bossPoiseLightHitCounter = 0;
+            }
+            else if (IsAlpha)
+            {
+                _bossPoiseLightHitCounter = 0;
             }
 
             // Compute directional HitSide (< 0 = Idle_HitReact_Left, >= 0 = Idle_HitReact_Right)
@@ -2180,17 +2729,33 @@ namespace IssizOrman.AI
                 : (UnityEngine.Random.value < 0.5f ? -1f : 1f);
             SetWolfHitSide(hitSide);
 
-            JackalPackCoordinator.ReleaseAttackToken(this);
+            WolfPackCoordinator.ReleaseAttackToken(this);
             _visualArcY = 0f;
             SetPatrolVariant(0);
-            _visualRig?.SetTelegraphing(false);
-            _visualRig?.TriggerHitReact();
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+                _visualRig.TriggerHitReact();
+            }
+
+            // After 2 consecutive hits while still alive, 55% chance (3.5s CD) to snap out into a 2.5-3.2m backstep hop!
+            _queuedReactiveDisengage = false;
+            float computedStagger = IsAlpha
+                ? staggerDuration * 0.52f
+                : (amount >= 30 ? staggerDuration : Mathf.Min(staggerDuration, 0.19f));
+
+            if (!IsAlpha && _recentHitCount >= 2 && _disengageCooldownTimer <= 0f &&
+                UnityEngine.Random.value <= reactiveDisengageChance)
+            {
+                _queuedReactiveDisengage = true;
+                computedStagger = 0.11f;
+            }
 
             _state = JackalState.Stagger;
-            _stateTimer = IsAlpha ? staggerDuration * 0.55f : staggerDuration;
-            JackalPackCoordinator.NotifyCombatStateChanged();
+            _stateTimer = computedStagger;
+            WolfPackCoordinator.NotifyCombatStateChanged();
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = true;
                 _agent.ResetPath();
@@ -2207,10 +2772,12 @@ namespace IssizOrman.AI
             _state = JackalState.Dead;
             _visualArcY = 0f;
             _delayedFollowerGrowlTimer = 0f;
+            _queuedReactiveDisengage = false;
             ClearEyeGlint();
-            JackalPackCoordinator.ReleaseFlankSlot(this);
-            JackalPackCoordinator.ReleaseAttackToken(this);
-            JackalPackCoordinator.NotifyCombatStateChanged();
+            ClearPredatorRim();
+            WolfPackCoordinator.ReleaseFlankSlot(this);
+            WolfPackCoordinator.ReleaseAttackToken(this);
+            WolfPackCoordinator.NotifyCombatStateChanged();
 
             if (_offMeshLinkRoutine != null)
             {
@@ -2225,9 +2792,12 @@ namespace IssizOrman.AI
             }
 
             SetPatrolVariant(0);
-            _visualRig?.SetTelegraphing(false);
-            _visualRig?.SetMoveSpeed(0f);
-            _visualRig?.TriggerDeath();
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+                _visualRig.SetMoveSpeed(0f);
+                _visualRig.TriggerDeath();
+            }
 
             if (_agent != null && _agent.enabled)
             {
@@ -2251,8 +2821,18 @@ namespace IssizOrman.AI
                 }
             }
 
-            AudioManager.Instance?.PlayWolfDeathWhimper(transform.position, IsAlpha);
-            GameManager.Instance?.NotifyJackalDefeated(IsAlpha);
+            AudioManager am = AudioManager.Instance;
+            if (am != null)
+            {
+                am.PlayWolfDeathWhimper(transform.position, IsAlpha);
+            }
+
+            GameManager gm = GameManager.Instance;
+            if (gm != null)
+            {
+                gm.NotifyJackalDefeated(IsAlpha);
+            }
+
             SpawnLootDrops();
             StartCoroutine(DeathCleanupRoutine());
         }
@@ -2273,7 +2853,8 @@ namespace IssizOrman.AI
             {
                 if (_state == JackalState.Telegraph)
                 {
-                    targetCoil = (_pendingAttack == JackalAttackType.QuickJawSnap) ? 0.65f : 1.0f;
+                    targetCoil = _pendingAttack == JackalAttackType.AlphaChargeRush ? 1.25f
+                        : (_pendingAttack == JackalAttackType.QuickJawSnap ? 0.72f : 1.05f);
                 }
                 else if (_state == JackalState.AlphaGroundSlam && !_alphaSlamReleased)
                 {
@@ -2281,7 +2862,11 @@ namespace IssizOrman.AI
                 }
                 else if (_state == JackalState.FeintStep)
                 {
-                    targetCoil = 0.40f;
+                    targetCoil = 0.42f;
+                }
+                else if (_state == JackalState.SkidRecovery)
+                {
+                    targetCoil = 0.35f;
                 }
             }
 
@@ -2434,6 +3019,125 @@ namespace IssizOrman.AI
                 {
                     slot.Renderer.SetPropertyBlock(null, slot.MaterialIndex);
                 }
+            }
+        }
+
+        private void UpdatePredatorRimVisual(float dt)
+        {
+            if (IsDead)
+            {
+                ClearPredatorRim();
+                return;
+            }
+
+            float targetRim = 0f;
+            if (_state == JackalState.Telegraph)
+            {
+                float progress = 1f - Mathf.Clamp01(_stateTimer / Mathf.Max(0.01f, _stateDuration));
+                float pulse = 0.45f + 0.55f * Mathf.Clamp01(Mathf.Sin(progress * Mathf.PI));
+                targetRim = _pendingAttack == JackalAttackType.AlphaChargeRush ? Mathf.Lerp(0.75f, 1.0f, pulse) : pulse;
+            }
+            else if (_state == JackalState.AlphaGroundSlam && !_alphaSlamReleased)
+            {
+                targetRim = 0.85f;
+            }
+            else if (_state == JackalState.AlphaCommandHowl && _isEnrageTransition)
+            {
+                targetRim = 0.95f;
+            }
+            else if (_state == JackalState.AlphaChargeRush)
+            {
+                targetRim = 0.78f;
+            }
+            else if (IsAlpha && _isPhase2)
+            {
+                // Persistent subtle crimson predator sheen in Alpha Phase 2 (strictly Bloom-safe RGB <= 0.65)
+                targetRim = 0.34f + 0.10f * Mathf.Clamp01(Mathf.Sin(Time.time * 4.2f) * 0.5f + 0.5f);
+            }
+
+            _bodyRimWeight = Mathf.Lerp(_bodyRimWeight, targetRim, 1f - Mathf.Exp(-16f * dt));
+
+            if (_alphaAuraLight != null)
+            {
+                float auraBoost = IsAlpha && _isPhase2 ? (1.0f + _bodyRimWeight * 0.65f) : (1.0f + _bodyRimWeight * 0.35f);
+                _alphaAuraLight.intensity = _alphaAuraBaseIntensity * auraBoost;
+                _alphaAuraLight.color = new Color(0.65f, 0.16f, 0.12f, 1f);
+            }
+
+            if (_bodyRimWeight <= 0.015f)
+            {
+                if (_bodyRimActive)
+                {
+                    ClearPredatorRim();
+                }
+
+                return;
+            }
+
+            _bodyRimActive = true;
+            // Strictly Bloom-safe telegraph/enrage palette (Guardrail #3: RGB <= 0.65)
+            Color cueTint = IsAlpha
+                ? new Color(0.65f, 0.14f, 0.09f, 1f)
+                : new Color(0.64f, 0.30f, 0.10f, 1f);
+
+            float baseBlend = IsAlpha ? Mathf.Clamp01(_bodyRimWeight * 0.68f) : Mathf.Clamp01(_bodyRimWeight * 0.62f);
+
+            for (int i = 0; i < _bodySlots.Count; i++)
+            {
+                BodyMaterialSlot slot = _bodySlots[i];
+                if (slot.Renderer == null)
+                {
+                    continue;
+                }
+
+                slot.Renderer.GetPropertyBlock(_bodyRimMpb, slot.MaterialIndex);
+
+                if (slot.HasBaseColor)
+                {
+                    Color blended = Color.Lerp(slot.BaseColor, cueTint, baseBlend);
+                    blended.r = Mathf.Clamp(blended.r, 0f, MaxSafeBloomRgb);
+                    blended.g = Mathf.Clamp(blended.g, 0f, MaxSafeBloomRgb);
+                    blended.b = Mathf.Clamp(blended.b, 0f, MaxSafeBloomRgb);
+                    blended.a = 1f;
+                    _bodyRimMpb.SetColor(BaseColorId, blended);
+                }
+
+                if (slot.HasEmissionColor)
+                {
+                    Color em = Color.Lerp(slot.EmissionColor, cueTint, _bodyRimWeight);
+                    em.r = Mathf.Clamp(em.r, 0f, MaxSafeBloomRgb);
+                    em.g = Mathf.Clamp(em.g, 0f, MaxSafeBloomRgb);
+                    em.b = Mathf.Clamp(em.b, 0f, MaxSafeBloomRgb);
+                    em.a = 1f;
+                    _bodyRimMpb.SetColor(EmissionColorId, em);
+                }
+
+                slot.Renderer.SetPropertyBlock(_bodyRimMpb, slot.MaterialIndex);
+            }
+        }
+
+        private void ClearPredatorRim()
+        {
+            if (!_bodyRimActive && _bodyRimWeight <= 0f)
+            {
+                return;
+            }
+
+            _bodyRimActive = false;
+            _bodyRimWeight = 0f;
+
+            for (int i = 0; i < _bodySlots.Count; i++)
+            {
+                BodyMaterialSlot slot = _bodySlots[i];
+                if (slot.Renderer != null)
+                {
+                    slot.Renderer.SetPropertyBlock(null, slot.MaterialIndex);
+                }
+            }
+
+            if (_alphaAuraLight != null)
+            {
+                _alphaAuraLight.intensity = _alphaAuraBaseIntensity;
             }
         }
 
@@ -2603,53 +3307,22 @@ namespace IssizOrman.AI
         private Material GetOrCreateDustMaterial()
         {
             if (_sharedDustParticleMat != null)
-            {
-                if (softGlowParticleTexture != null && _sharedDustParticleMat.HasProperty("_BaseMap") &&
-                    _sharedDustParticleMat.GetTexture("_BaseMap") != softGlowParticleTexture)
-                {
-                    _sharedDustParticleMat.SetTexture("_BaseMap", softGlowParticleTexture);
-                    if (_sharedDustParticleMat.HasProperty("_MainTex"))
-                    {
-                        _sharedDustParticleMat.SetTexture("_MainTex", softGlowParticleTexture);
-                    }
-                }
-
                 return _sharedDustParticleMat;
-            }
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
-                ?? Shader.Find("Sprites/Default");
+            // Use Sprite-Unlit-Default + pure white-RGB radial-alpha circle so wolf paw dust NEVER renders opaque dark squares.
+            Shader shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            if (shader == null)
+                shader = Shader.Find("Sprites/Default");
+
             _sharedDustParticleMat = new Material(shader) { name = "Mat_WolfPawDust_Runtime" };
-
-            Texture2D tex = softGlowParticleTexture != null ? softGlowParticleTexture : GetOrCreateSoftCircleTexture();
+            _sharedDustParticleMat.color = Color.white;
+            Texture2D tex = GetOrCreateSoftCircleTexture();
             if (tex != null)
             {
+                _sharedDustParticleMat.mainTexture = tex;
                 if (_sharedDustParticleMat.HasProperty("_BaseMap"))
-                {
                     _sharedDustParticleMat.SetTexture("_BaseMap", tex);
-                }
-
-                if (_sharedDustParticleMat.HasProperty("_MainTex"))
-                {
-                    _sharedDustParticleMat.SetTexture("_MainTex", tex);
-                }
             }
-
-            if (_sharedDustParticleMat.HasProperty("_Surface"))
-            {
-                _sharedDustParticleMat.SetFloat("_Surface", 1f); // Transparent
-            }
-
-            if (_sharedDustParticleMat.HasProperty("_Blend"))
-            {
-                _sharedDustParticleMat.SetFloat("_Blend", 0f); // Alpha blend
-            }
-
-            if (_sharedDustParticleMat.HasProperty("_BaseColor"))
-            {
-                _sharedDustParticleMat.SetColor("_BaseColor", new Color(0.62f, 0.62f, 0.62f, MaxSafeParticleAlpha));
-            }
-
             _sharedDustParticleMat.renderQueue = (int)RenderQueue.Transparent;
             return _sharedDustParticleMat;
         }
@@ -2657,30 +3330,21 @@ namespace IssizOrman.AI
         private Material GetOrCreateStoneChipMaterial()
         {
             if (_sharedStoneChipMat != null)
-            {
                 return _sharedStoneChipMat;
-            }
 
-            Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
-                ?? Shader.Find("Sprites/Default");
+            Shader shader = Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            if (shader == null)
+                shader = Shader.Find("Sprites/Default");
+
             _sharedStoneChipMat = new Material(shader) { name = "Mat_WolfSlamStone_Runtime" };
-
-            Texture2D tex = softGlowParticleTexture != null ? softGlowParticleTexture : GetOrCreateSoftCircleTexture();
-            if (tex != null && _sharedStoneChipMat.HasProperty("_BaseMap"))
+            _sharedStoneChipMat.color = new Color(0.50f, 0.46f, 0.42f, MaxSafeParticleAlpha);
+            Texture2D tex = GetOrCreateSoftCircleTexture();
+            if (tex != null)
             {
-                _sharedStoneChipMat.SetTexture("_BaseMap", tex);
+                _sharedStoneChipMat.mainTexture = tex;
+                if (_sharedStoneChipMat.HasProperty("_BaseMap"))
+                    _sharedStoneChipMat.SetTexture("_BaseMap", tex);
             }
-
-            if (_sharedStoneChipMat.HasProperty("_Surface"))
-            {
-                _sharedStoneChipMat.SetFloat("_Surface", 1f);
-            }
-
-            if (_sharedStoneChipMat.HasProperty("_BaseColor"))
-            {
-                _sharedStoneChipMat.SetColor("_BaseColor", new Color(0.45f, 0.42f, 0.38f, MaxSafeParticleAlpha));
-            }
-
             _sharedStoneChipMat.renderQueue = (int)RenderQueue.Transparent;
             return _sharedStoneChipMat;
         }
@@ -2746,7 +3410,17 @@ namespace IssizOrman.AI
         private void CachePoseAndEyeTargets()
         {
             _eyeSlots.Clear();
+            _bodySlots.Clear();
             Transform searchRoot = null;
+
+            if (IsAlpha)
+            {
+                _alphaAuraLight = GetComponentInChildren<Light>(true);
+                if (_alphaAuraLight != null)
+                {
+                    _alphaAuraBaseIntensity = _alphaAuraLight.intensity;
+                }
+            }
 
             if (_visualRig != null && _visualRig.placeholder3DRoot != null)
             {
@@ -2797,13 +3471,40 @@ namespace IssizOrman.AI
                     continue;
                 }
 
+                string rName = rend.gameObject.name;
+                if (rName.IndexOf("Shadow", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    rName.IndexOf("HealthBar", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    rName.IndexOf("Quad", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    continue;
+                }
+
                 Material[] mats = rend.sharedMaterials;
                 for (int m = 0; m < mats.Length; m++)
                 {
                     Material mat = mats[m];
-                    if (mat != null && mat.name.IndexOf("eye", StringComparison.OrdinalIgnoreCase) >= 0)
+                    if (mat == null)
                     {
+                        continue;
+                    }
+
+                    if (mat.name.IndexOf("eye", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        GpuResidentOptOut.Exclude(rend);
                         _eyeSlots.Add(new EyeMaterialSlot { Renderer = rend, MaterialIndex = m });
+                    }
+                    else if (mat.HasProperty(BaseColorId) || mat.HasProperty(EmissionColorId))
+                    {
+                        GpuResidentOptOut.Exclude(rend);
+                        _bodySlots.Add(new BodyMaterialSlot
+                        {
+                            Renderer = rend,
+                            MaterialIndex = m,
+                            HasBaseColor = mat.HasProperty(BaseColorId),
+                            HasEmissionColor = mat.HasProperty(EmissionColorId),
+                            BaseColor = mat.HasProperty(BaseColorId) ? mat.GetColor(BaseColorId) : new Color(0.45f, 0.42f, 0.38f, 1f),
+                            EmissionColor = mat.HasProperty(EmissionColorId) ? mat.GetColor(EmissionColorId) : Color.black
+                        });
                     }
                 }
             }
@@ -2835,6 +3536,7 @@ namespace IssizOrman.AI
             _hasHitSideParam = false;
             _hasLandParam = false;
             _hasSlamParam = false;
+            _hasSpeedScaleParam = false;
 
             if (_wolfAnimator == null || _cachedWolfController == null)
             {
@@ -2860,6 +3562,10 @@ namespace IssizOrman.AI
                 else if (p.nameHash == SlamHash && p.type == AnimatorControllerParameterType.Trigger)
                 {
                     _hasSlamParam = true;
+                }
+                else if (p.nameHash == SpeedScaleHash && p.type == AnimatorControllerParameterType.Float)
+                {
+                    _hasSpeedScaleParam = true;
                 }
             }
         }
@@ -2901,20 +3607,20 @@ namespace IssizOrman.AI
                 {
                     _wolfAnimator.SetTrigger(LandHash);
                 }
-                else
+                else if (_visualRig != null)
                 {
-                    _visualRig?.TriggerAttackSwing();
+                    _visualRig.TriggerAttackSwing();
                 }
             }
         }
 
         // =====================================================================
-        // Combat Hit Checks, Movement & Utility Helpers
+        // Combat Hit Checks, Arena-Safe Movement & Utility Helpers
         // =====================================================================
 
         private void MoveBoundedTowardTarget(Vector3 direction, float stepDistance)
         {
-            if (_agent == null || !_agent.enabled || !_agent.isOnNavMesh || stepDistance <= 0f)
+            if (!IsAgentReady || stepDistance <= 0f)
             {
                 return;
             }
@@ -2931,13 +3637,181 @@ namespace IssizOrman.AI
                 }
             }
 
-            _agent.Move(direction * stepDistance);
+            MoveSafelyOnNavMesh(direction, stepDistance);
+        }
+
+        private void MoveCommittedLunge(Vector3 direction, float stepDistance, bool allowOvershoot)
+        {
+            if (!IsAgentReady || stepDistance <= 0f)
+            {
+                return;
+            }
+
+            if (!allowOvershoot && _target != null)
+            {
+                bool targetDashing = _targetController != null && _targetController.IsDashing;
+                if (!targetDashing)
+                {
+                    Vector3 toPlayer = _target.position - transform.position;
+                    toPlayer.y = 0f;
+                    float stopRadius = stopBeforePlayerRadius * VisualScale;
+                    if (toPlayer.sqrMagnitude <= stopRadius * stopRadius && Vector3.Dot(toPlayer, direction) > 0f)
+                    {
+                        return;
+                    }
+                }
+            }
+
+            MoveSafelyOnNavMesh(direction, stepDistance);
+        }
+
+        private void MoveSafelyOnNavMesh(Vector3 direction, float stepDistance)
+        {
+            if (!IsAgentReady || Mathf.Abs(stepDistance) <= 0.0001f)
+            {
+                return;
+            }
+
+            Vector3 dir = direction;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f)
+            {
+                return;
+            }
+
+            dir.Normalize();
+            Vector3 desired = transform.position + dir * stepDistance;
+
+            if (IsAlpha)
+            {
+                float curDist = HorizontalDistance(transform.position, _homePosition);
+                float nextDist = HorizontalDistance(desired, _homePosition);
+                if (nextDist > alphaArenaRadius && nextDist > curDist)
+                {
+                    Vector3 clamped = ClampToAlphaArena(desired);
+                    Vector3 delta = clamped - transform.position;
+                    delta.y = 0f;
+                    if (delta.sqrMagnitude > 0.0001f)
+                    {
+                        _agent.Move(delta);
+                    }
+
+                    return;
+                }
+            }
+
+            if (NavMesh.Raycast(transform.position, desired, out NavMeshHit navHit, NavMesh.AllAreas))
+            {
+                Vector3 safeDelta = navHit.position - transform.position;
+                safeDelta.y = 0f;
+                if (safeDelta.sqrMagnitude > 0.001f)
+                {
+                    _agent.Move(safeDelta * 0.85f);
+                }
+
+                return;
+            }
+
+            _agent.Move(dir * stepDistance);
+        }
+
+        private bool TryStepAlphaArenaCharge(Vector3 direction, float stepDistance)
+        {
+            if (!IsAgentReady || stepDistance <= 0f)
+            {
+                return false;
+            }
+
+            Vector3 dir = direction;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f)
+            {
+                return false;
+            }
+
+            dir.Normalize();
+            Vector3 desired = transform.position + dir * stepDistance;
+
+            float curArenaDist = HorizontalDistance(transform.position, _homePosition);
+            float nextArenaDist = HorizontalDistance(desired, _homePosition);
+            if (nextArenaDist >= alphaArenaRadius - 0.55f && nextArenaDist > curArenaDist)
+            {
+                return false;
+            }
+
+            if (_obstacleLayerMask != 0 &&
+                Physics.SphereCast(transform.position + Vector3.up * 0.75f, 0.58f * VisualScale, dir, out _, stepDistance + 0.35f, _obstacleLayerMask, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+
+            if (NavMesh.Raycast(transform.position, desired + dir * 0.35f, out _, NavMesh.AllAreas))
+            {
+                return false;
+            }
+
+            _agent.Move(dir * stepDistance);
+            return true;
+        }
+
+        private Vector3 PickSafeRecoilDirection(float hopDistance)
+        {
+            Vector3 away = _target != null ? (transform.position - _target.position) : -transform.forward;
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.001f)
+            {
+                away = -transform.forward;
+            }
+
+            away.Normalize();
+            Vector3 side = new Vector3(away.z, 0f, -away.x);
+            float curArenaDist = HorizontalDistance(transform.position, _homePosition);
+
+            // Test primary back-diagonal, opposite back-diagonal, then pure flank tangents so wolf never backs into a wall!
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 candidateDir;
+                if (i == 0) candidateDir = (away + side * (_strafeSign * 0.45f)).normalized;
+                else if (i == 1) candidateDir = (away - side * (_strafeSign * 0.45f)).normalized;
+                else if (i == 2) candidateDir = side * _strafeSign;
+                else candidateDir = -side * _strafeSign;
+
+                Vector3 probeEnd = transform.position + candidateDir * hopDistance;
+                float probeArenaDist = HorizontalDistance(probeEnd, _homePosition);
+                if (IsAlpha && probeArenaDist > alphaArenaRadius - 0.6f && probeArenaDist > curArenaDist)
+                {
+                    continue;
+                }
+
+                bool blockedByObstacle = _obstacleLayerMask != 0 &&
+                    Physics.Raycast(transform.position + Vector3.up * 0.65f, candidateDir, hopDistance * 0.9f, _obstacleLayerMask, QueryTriggerInteraction.Ignore);
+                if (!blockedByObstacle && !NavMesh.Raycast(transform.position, probeEnd, out _, NavMesh.AllAreas))
+                {
+                    return candidateDir;
+                }
+            }
+
+            return (away + side * (_strafeSign * 0.45f)).normalized;
+        }
+
+        private Vector3 ClampToAlphaArena(Vector3 worldPos)
+        {
+            Vector3 offset = worldPos - _homePosition;
+            offset.y = 0f;
+            float maxR = Mathf.Max(4.0f, alphaArenaRadius - 0.5f);
+            if (offset.sqrMagnitude > maxR * maxR)
+            {
+                offset = offset.normalized * maxR;
+                return new Vector3(_homePosition.x + offset.x, worldPos.y, _homePosition.z + offset.z);
+            }
+
+            return worldPos;
         }
 
         private bool TryDealJawConeHit(int damageAmount, float hitRadius, float maxHalfAngleDeg, float cameraShakeIntensity)
         {
             Vector3 forward = _lungeDirection.sqrMagnitude > 0.001f ? _lungeDirection.normalized : transform.forward;
-            Vector3 probeCenter = transform.position + forward * (0.65f * VisualScale) + Vector3.up * 0.6f;
+            Vector3 probeCenter = transform.position + forward * (0.68f * VisualScale) + Vector3.up * 0.6f;
 
             int hitCount = Physics.OverlapSphereNonAlloc(
                 probeCenter,
@@ -2961,10 +3835,11 @@ namespace IssizOrman.AI
                     continue;
                 }
 
-                // Realistic forward jaw cone check (skip hits behind or far to the side of the snout)
-                Vector3 toCol = col.transform.position - transform.position;
+                // Guardrail #13: measure jaw cone against ClosestPoint on collider instead of pivot center!
+                Vector3 closest = col.ClosestPoint(probeCenter);
+                Vector3 toCol = closest - transform.position;
                 toCol.y = 0f;
-                if (toCol.sqrMagnitude > 0.12f)
+                if (toCol.sqrMagnitude > 0.10f)
                 {
                     float dot = Vector3.Dot(forward, toCol.normalized);
                     if (dot < minDot)
@@ -2979,7 +3854,12 @@ namespace IssizOrman.AI
                     bool dealt = damageable.TakeDamage(damageAmount, forward, gameObject);
                     if (dealt)
                     {
-                        CameraFollow3D.Instance?.Shake(cameraShakeIntensity, 0.13f);
+                        CameraFollow3D cam = CameraFollow3D.Instance;
+                        if (cam != null)
+                        {
+                            cam.Shake(cameraShakeIntensity, 0.13f);
+                        }
+
                         return true;
                     }
 
@@ -2998,16 +3878,22 @@ namespace IssizOrman.AI
             _hasRolledPatrolVariant = false;
             _hasAlertedPack = false;
             _hasCompletedInitialOrbit = false;
+            _queuedReactiveDisengage = false;
+            _isEnrageTransition = false;
             _visualArcY = 0f;
-            JackalPackCoordinator.ReleaseFlankSlot(this);
-            JackalPackCoordinator.ReleaseAttackToken(this);
-            JackalPackCoordinator.NotifyCombatStateChanged();
+            WolfPackCoordinator.ReleaseFlankSlot(this);
+            WolfPackCoordinator.ReleaseAttackToken(this);
+            WolfPackCoordinator.NotifyCombatStateChanged();
 
             SetPatrolVariant(0);
-            _visualRig?.SetTelegraphing(false);
+            if (_visualRig != null)
+            {
+                _visualRig.SetTelegraphing(false);
+            }
+
             ResetStuckWatchdog();
 
-            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+            if (IsAgentReady)
             {
                 _agent.isStopped = false;
                 RefreshAgentSpeed();
@@ -3144,42 +4030,70 @@ namespace IssizOrman.AI
             return false;
         }
 
-        private void ResolveTarget()
+        private void ResolveTarget(bool allowTagSearch = false)
         {
             if (_target != null)
             {
                 return;
             }
 
-            if (GameManager.Instance != null && GameManager.Instance.PlayerTransform != null)
+            GameManager gm = GameManager.Instance;
+            if (gm != null && gm.PlayerTransform != null)
             {
-                _target = GameManager.Instance.PlayerTransform;
+                BindTarget(gm.PlayerTransform);
                 return;
             }
 
-            GameObject playerObj = GameObject.FindWithTag("Player");
-            if (playerObj != null)
+            if (allowTagSearch)
             {
-                _target = playerObj.transform;
+                GameObject playerObj = GameObject.FindWithTag("Player");
+                if (playerObj != null)
+                {
+                    BindTarget(playerObj.transform);
+                }
+            }
+        }
+
+        private void BindTarget(Transform target)
+        {
+            _target = target;
+            if (target != null)
+            {
+                _targetCombat = target.GetComponentInParent<PlayerCombat>();
+                if (_targetCombat == null)
+                {
+                    _targetCombat = target.GetComponentInChildren<PlayerCombat>();
+                }
+
+                _targetController = target.GetComponentInParent<PlayerController>();
+                if (_targetController == null)
+                {
+                    _targetController = target.GetComponentInChildren<PlayerController>();
+                }
+            }
+            else
+            {
+                _targetCombat = null;
+                _targetController = null;
             }
         }
 
         private void UpdateMovementFacing()
         {
-            Vector3 vel = (_agent != null && _agent.enabled && _agent.isOnNavMesh) ? _agent.velocity : Vector3.zero;
+            Vector3 vel = IsAgentReady ? _agent.velocity : Vector3.zero;
             vel.y = 0f;
-            if (vel.sqrMagnitude > 0.04f)
+            if (vel.sqrMagnitude > 0.04f && _visualRig != null)
             {
-                _visualRig?.SetFacing(vel.normalized);
+                _visualRig.SetFacing(vel.normalized);
             }
         }
 
         private void FaceTarget()
         {
             Vector3 dir = GetDirectionToTarget();
-            if (dir.sqrMagnitude > 0.001f)
+            if (dir.sqrMagnitude > 0.001f && _visualRig != null)
             {
-                _visualRig?.SetFacing(dir);
+                _visualRig.SetFacing(dir);
             }
         }
 

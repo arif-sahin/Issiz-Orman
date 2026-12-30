@@ -196,12 +196,20 @@ namespace IssizOrman.Core
             }
 
             // Uses unscaledDeltaTime whenever timeScale > 0 so impulses & spring recovery
-            // stay crisp during HitStop (timeScale = 0.05f) while freezing cleanly on Pause (timeScale = 0).
-            float impulseDt = Time.timeScale > 0f ? Mathf.Min(Time.unscaledDeltaTime, 0.05f) : 0f;
+            // stay crisp during HitStop (timeScale = 0.05f), while immediately silencing shake
+            // when paused / inside UI modals (timeScale == 0) so choosing a Kut blessing NEVER shakes infinitely!
+            bool isPaused = Time.timeScale <= 0.0001f;
+            float impulseDt = !isPaused ? Mathf.Min(Time.unscaledDeltaTime, 0.05f) : 0f;
             UpdateDirectionalBump(impulseDt);
 
             Vector3 shakeOffset = Vector3.zero;
-            if (_shakeTimeRemaining > 0f)
+            if (isPaused)
+            {
+                _shakeTimeRemaining = 0f;
+                _shakeDuration = 0f;
+                _shakeIntensity = 0f;
+            }
+            else if (_shakeTimeRemaining > 0f)
             {
                 _shakeTimeRemaining = Mathf.Max(0f, _shakeTimeRemaining - impulseDt);
 
@@ -228,6 +236,9 @@ namespace IssizOrman.Core
         public void Shake(float intensity = 0.22f, float duration = 0.14f)
         {
             if (intensity <= 0f || duration <= 0f)
+                return;
+
+            if (Time.timeScale <= 0.0001f)
                 return;
 
             if (IsCameraLockedToMenuOrTransition())

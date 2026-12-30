@@ -101,6 +101,7 @@ GameObject:
   - component: {fileID: 7265678588359647675}
   - component: {fileID: 7728166185720322047}
   - component: {fileID: 765008721116723441}
+  - component: {fileID: 3653949200796259588}
   m_Layer: 8
   m_Name: GroundShadowDisc
   m_TagString: Untagged
@@ -180,6 +181,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3653949200796259588
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1195313661376262865}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 644debc0b7d33d043af3caab53baa000, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.GPUDriven.Runtime::UnityEngine.Rendering.DisallowGPUDrivenRendering
+  m_applyToChildrenRecursively: 0
 --- !u!1 &2756337206499818655
 GameObject:
   m_ObjectHideFlags: 0
@@ -227,6 +241,8 @@ GameObject:
   - component: {fileID: 7370459249292158363}
   - component: {fileID: 7791317900540807274}
   - component: {fileID: 2201103312479759483}
+  - component: {fileID: 9112623584930346041}
+  - component: {fileID: 6537003521206071066}
   m_Layer: 8
   m_Name: AlphaJackal
   m_TagString: Enemy
@@ -244,7 +260,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1.42, y: 1.42, z: 1.42}
+  m_LocalScale: {x: 1.62, y: 1.62, z: 1.62}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7265678588359647675}
@@ -336,7 +352,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 938056296b2cfe64199f3113fab00eb5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Core.HealthComponent
-  maxHealth: 260
+  maxHealth: 720
   hitFlashColor: {r: 1, g: 0.36, b: 0.26, a: 1}
   hitFlashDuration: 0.13
 --- !u!114 &2201103312479759483
@@ -364,6 +380,8 @@ MonoBehaviour:
   lungeHitRadius: 1.4
   flankPreferredDistance: 4.2
   stopBeforePlayerRadius: 0.92
+  reactiveDisengageChance: 0.55
+  reactiveDisengageCooldown: 3.5
   offMeshJumpDuration: 0.45
   offMeshJumpArcHeight: 1.2
   stuckCheckInterval: 0.55
@@ -372,16 +390,63 @@ MonoBehaviour:
   pounceMaxRange: 4.6
   alphaDoubleBiteRange: 2.8
   alphaLeapMaxRange: 5.6
-  bossShockwaveRadius: 5.2
+  alphaArenaRadius: 11.5
+  bossShockwaveRadius: 5.6
   bossShockwaveTelegraph: 0.75
-  bossCommandHowlCooldown: 14
-  bossShockwaveDamage: 22
+  bossCommandHowlCooldown: 11.5
+  bossShockwaveDamage: 30
   reinforcementPrefab: {fileID: 2222382511468182457, guid: 5e229b03fb6b3874198c2c4bc1a74ba3, type: 3}
   lootPickupPrefab: {fileID: 2944765828512286736, guid: 97de50901f6ade34a92fdb6c469d5b74, type: 3}
   fangItem: {fileID: 11400000, guid: 58be6d3f592889a4e9feb77fe908b930, type: 2}
   potionItem: {fileID: 11400000, guid: 78bc05d84c4d92648a8eb2f8fe6255d7, type: 2}
   relicItem: {fileID: 11400000, guid: da3dc9b0b25e52f4f8da711026d96ec2, type: 2}
   softGlowParticleTexture: {fileID: 2800000, guid: 10140a682b2f4384dbc2b22d81e79aa4, type: 3}
+--- !u!114 &9112623584930346041
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3191288336083466541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5222dc13ed4ad88489ba736172e08096, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.AI.EnemySimulationLod
+  alwaysAnimateRadius: 30
+  sleepEnterRadius: 105
+  sleepExitWakeRadius: 92
+  allowFarDistanceSleep: 1
+  neverSleepBossOrDamaged: 1
+  isBossEnemy: 1
+  checkIntervalFrames: 8
+--- !u!114 &6537003521206071066
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3191288336083466541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d2d1d2ea6d975d641b2d39e7a15300ce, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.AI.AlphaBossController
+  phase2HpThreshold: 0.65
+  phase3HpThreshold: 0.3
+  fangWaveMinRange: 4.6
+  fangWaveMaxRange: 14.5
+  fangWaveCooldownPhase2: 6.2
+  fangWaveCooldownPhase3: 4.4
+  fangWaveSpeed: 12.2
+  fangWaveLifetime: 1.25
+  fangWaveHitRadius: 1.05
+  fangWaveDamage: 24
+  counterHopCooldown: 4.2
+  spamHitsToTriggerCounter: 3
+  doubleChargeCooldown: 9.5
+  slamRingMaxRadius: 5.6
+  slamRingDuration: 0.44
 --- !u!1 &4813074375848408852
 GameObject:
   m_ObjectHideFlags: 0
@@ -761,6 +826,8 @@ MonoBehaviour:
   receiveShadows: 1
   swordTipSocket: {fileID: 0}
   swordBaseSocket: {fileID: 0}
+  weaponMountSocket: {fileID: 0}
+  offHandMountSocket: {fileID: 0}
   slashOriginTransform: {fileID: 0}
   fallbackSwordTipLocalOffset: {x: 0.42, y: 1.08, z: 1.15}
   fallbackSwordBaseLocalOffset: {x: 0.3, y: 1, z: 0.36}
