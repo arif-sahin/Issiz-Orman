@@ -7,15 +7,16 @@
 *.json text
 *.inputactions text
 
-# Unity YAML assets always serialize with LF; keep LF to avoid noisy diffs on Windows
-*.unity text eol=lf merge=unityyamlmerge
-*.prefab text eol=lf merge=unityyamlmerge
-*.mat text eol=lf merge=unityyamlmerge
-*.asset text eol=lf merge=unityyamlmerge
-*.controller text eol=lf merge=unityyamlmerge
-*.overrideController text eol=lf merge=unityyamlmerge
-*.anim text eol=lf merge=unityyamlmerge
-*.mask text eol=lf merge=unityyamlmerge
+# Unity serialized scenes & assets may be binary (e.g. TerrainData, binary scenes):
+# NEVER run EOL conversion on them (-text / binary) or Git corrupts 0x0D0A byte pairs!
+*.unity binary
+*.asset binary
+*.prefab -text merge=unityyamlmerge
+*.mat -text merge=unityyamlmerge
+*.controller -text merge=unityyamlmerge
+*.overrideController -text merge=unityyamlmerge
+*.anim -text merge=unityyamlmerge
+*.mask -text merge=unityyamlmerge
 *.meta text eol=lf
 
 # Binary assets
