@@ -16,8 +16,9 @@
 
 ## Kurulum ve Çalıştırma
 
-> **Önemli (3. Parti Ücretsiz Asset Store Paketi):** Unity Asset Store Standart EULA gereği projede kullanılan aşağıdaki **1 ücretsiz çevre paketi** bu public repoya dahil edilmemiştir. Sahneyi açmadan önce Unity **Package Manager (`Window -> Package Manager -> My Assets`)** üzerinden projeye içe aktarmanız gerekir:
+> **Önemli (3. Parti Ücretsiz Asset Store / Fab Paketleri):** Standart EULA gereği projede kullanılan aşağıdaki **2 ücretsiz çevre paketi** bu public repoya dahil edilmemiştir. Sahneyi tam prop'larıyla açmak için Unity **Package Manager / Fab** üzerinden projeye içe aktarmanız gerekir:
 > 1. **Low Poly Nature — Lush and Diverse Environments** (*Vertex Rage Studio* — Ücretsiz) → `Assets/VertexRageStudio/`
+> 2. **FANTASTIC — Dungeon Pack (URP)** (*Tidal Flask Studios* — Ücretsiz Fab/Asset Store) → `Assets/Fantastic Dungeon Pack/`
 
 1. Bu repoyu klonlayın ve **Unity Hub** üzerinden `Unity 6000.3.20f1` ile açın.
 2. Yukarıdaki ücretsiz Asset Store paketini içe aktarın.
