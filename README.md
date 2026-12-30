@@ -6,9 +6,7 @@
 
 ## Oynanış Videosu & Görsel Vitrin
 
-[![Issız Orman — Oynanış Önizlemesi](.github/media/hero_preview.gif)](https://github.com/arif-sahin/Issiz-Orman/releases/download/v1.0-bootcamp/IssizOrman_Gameplay_Demo.mp4)
-
-> **▶ [Tam Oynanış Demosunu İzle / İndir (03:40 — HD Sesli MP4)](https://github.com/arif-sahin/Issiz-Orman/releases/download/v1.0-bootcamp/IssizOrman_Gameplay_Demo.mp4)** · *(Release: [`v1.0-bootcamp`](https://github.com/arif-sahin/Issiz-Orman/releases/tag/v1.0-bootcamp))*
+https://github.com/user-attachments/assets/12649bf5-f538-4b54-810a-8ae864b31345
 
 | Ana Menü (UI Kit v3 · `Philosopher`) | Göktürkçe Yazıt Çözümleme (`NotoSansOldTurkic`) |
 | :---: | :---: |
