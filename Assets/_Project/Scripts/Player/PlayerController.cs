@@ -27,15 +27,25 @@ namespace IssizOrman.Player
         public float gravity = -14f;
         public float footstepInterval = 0.36f;
 
-        [Header("Dash")]
-        public float dashSpeed = 14.5f;
-        public float dashDuration = 0.20f;
+        [Header("Dash Roll (Space / Shift)")]
+        public float dashSpeed = 11.5f;
+        public float dashDuration = 0.24f;
         public float dashCooldown = 1.15f;
         [Range(0.2f, 1f)]
         public float dashGhostAlpha = 0.72f;
         public float dashTrailInterval = 0.045f;
         public float dashTrailLifetime = 0.18f;
         public Color dashTrailColor = new Color(0.92f, 0.94f, 1f, 0.42f);
+
+        [Header("Witcher-Style Quick Sidestep Evade (Alt)")]
+        [Tooltip("Total displacement of a tight Alt sidestep evade (shorter & tighter than Space roll).")]
+        public float sidestepDistance = 1.65f;
+        [Tooltip("Duration of Alt sidestep evade in seconds (snappy footwork weave).")]
+        public float sidestepDuration = 0.17f;
+        [Tooltip("Short cooldown between Alt sidestep evades for fluid combat weaving.")]
+        public float sidestepCooldown = 0.45f;
+        [Range(0.3f, 1f)]
+        public float sidestepGhostAlpha = 0.80f;
 
         [Header("Combat Micro-Lunge")]
         [Tooltip("Clamps attack step-in lunge to 0 if an enemy target is already within this distance ahead.")]
@@ -57,8 +67,11 @@ namespace IssizOrman.Player
         public event Action OnDashStarted;
         public event Action OnDashEnded;
 
-        public bool IsDashing => _dashTimer > 0f;
-        public bool HasBufferedDash => _bufferedDashTimer > 0f;
+        public bool IsDashing => _dashTimer > 0f || _sidestepTimer > 0f;
+        public bool IsRolling => _dashTimer > 0f;
+        public bool IsSidestepping => _sidestepTimer > 0f;
+        public bool HasBufferedDash => _bufferedDashTimer > 0f || (playerCombat != null && playerCombat.HasBufferedDash);
+        public float EffectiveSidestepCooldown => Mathf.Max(0.22f, sidestepCooldown * DashCooldownMultiplier);
         public bool IsAttackLunging => _lungeRemainingDuration > 0f && _lungeTotalDistance > 0.001f;
         public Vector3 FacingDirection => _facingDirection;
         public float MoveSpeedMultiplier { get; private set; } = 1f;
@@ -91,6 +104,13 @@ namespace IssizOrman.Player
         private float _dashTimer;
         private float _dashCooldownTimer;
         private float _dashTrailTimer;
+        private float _sidestepTimer;
+        private float _sidestepElapsed;
+        private float _sidestepMoved;
+        private float _sidestepCooldownTimer;
+        private Vector3 _sidestepDirection = Vector3.right;
+        private Vector3 _sidestepCombatFacing = Vector3.forward;
+        private bool _bufferedEvadeIsSidestep;
         private float _footstepTimer;
 
         private float _slowMultiplier = 1f;
@@ -171,11 +191,13 @@ namespace IssizOrman.Player
                 // Heroic 3/4 front stance facing camera + campfire on the living Main Menu diorama.
                 Vector3 dioramaFacing = new Vector3(0.36f, 0f, -0.93f).normalized;
                 _facingDirection = dioramaFacing;
-                visualRig?.SetFacingImmediate(dioramaFacing);
+                if (visualRig != null)
+                    visualRig.SetFacingImmediate(dioramaFacing);
             }
             else
             {
-                visualRig?.SetFacingImmediate(_facingDirection);
+                if (visualRig != null)
+                    visualRig.SetFacingImmediate(_facingDirection);
             }
             NotifyDashCooldown(0f);
         }
@@ -186,14 +208,16 @@ namespace IssizOrman.Player
 
             if (HandleGlobalAndModalInputs())
             {
-                visualRig?.SetMoveSpeed(0f);
+                if (visualRig != null)
+                    visualRig.SetMoveSpeed(0f);
                 return;
             }
 
             GameState state = GameManager.Instance != null ? GameManager.Instance.State : GameState.Playing;
             if (state != GameState.Playing || (_health != null && _health.IsDead))
             {
-                visualRig?.SetMoveSpeed(0f);
+                if (visualRig != null)
+                    visualRig.SetMoveSpeed(0f);
                 return;
             }
 
@@ -237,12 +261,16 @@ namespace IssizOrman.Player
             _moveLockTimer = 0f;
             _facingLockTimer = 0f;
             _bufferedDashTimer = 0f;
+            _bufferedEvadeIsSidestep = false;
             ClearAttackLunge();
             _dashCooldownTimer = 0f;
+            _sidestepCooldownTimer = 0f;
+            _sidestepTimer = 0f;
             _externalModalOpen = false;
             _onExternalModalCancel = null;
             EndDashVisuals(invokeDashEnded: false);
-            visualRig?.ResetVisualState();
+            if (visualRig != null)
+                visualRig.ResetVisualState();
             NotifyDashCooldown(0f);
         }
 
@@ -256,7 +284,8 @@ namespace IssizOrman.Player
             {
                 _lockedFacingDirection = worldDirection.normalized;
                 _facingDirection = _lockedFacingDirection;
-                visualRig?.SetFacing(_lockedFacingDirection);
+                if (visualRig != null)
+                    visualRig.SetFacing(_lockedFacingDirection);
             }
 
             _facingLockTimer = Mathf.Max(_facingLockTimer, Mathf.Max(0f, duration));
@@ -268,9 +297,9 @@ namespace IssizOrman.Player
         public void ApplyTemporaryMoveLock(float duration)
         {
             _moveLockTimer = Mathf.Max(_moveLockTimer, Mathf.Max(0f, duration));
-            if (_moveLockTimer > 0f)
+            if (_moveLockTimer > 0f && visualRig != null)
             {
-                visualRig?.SetMoveSpeed(0f);
+                visualRig.SetMoveSpeed(0f);
             }
         }
 
@@ -337,9 +366,9 @@ namespace IssizOrman.Player
             _externalModalOpen = isOpen;
             _onExternalModalCancel = isOpen ? onCancelRequested : null;
 
-            if (isOpen)
+            if (isOpen && visualRig != null)
             {
-                visualRig?.SetMoveSpeed(0f);
+                visualRig.SetMoveSpeed(0f);
             }
         }
 
@@ -443,33 +472,104 @@ namespace IssizOrman.Player
             return false;
         }
 
+        /// <summary>
+        /// Executes a high-priority buffered evade (Space Roll or Alt Sidestep) triggered by
+        /// MeleeComboStateMachine the instant CanDashCancel opens.
+        /// </summary>
+        public bool ExecuteBufferedDashFromCombat()
+        {
+            if (IsDashing)
+                return false;
+
+            bool wantSidestep = _bufferedEvadeIsSidestep;
+            _bufferedDashTimer = 0f;
+            _bufferedEvadeIsSidestep = false;
+
+            if (wantSidestep)
+            {
+                TryStartSidestep();
+            }
+            else
+            {
+                TryStartDash();
+            }
+
+            return IsDashing;
+        }
+
+        /// <summary>
+        /// Public entry point for Witcher-style tight Alt Sidestep Evade (also usable by tests/UI).
+        /// </summary>
+        public bool TrySidestepEvade(Vector3 optionalDirection = default)
+        {
+            if (IsDashing || _sidestepCooldownTimer > 0f)
+                return false;
+
+            if (playerCombat != null && !playerCombat.CanDashCancel)
+            {
+                float bufWin = Mathf.Max(0.18f, dashCancelBufferWindow);
+                _bufferedDashTimer = bufWin;
+                _bufferedEvadeIsSidestep = true;
+                Vector3 reqDir = optionalDirection.sqrMagnitude > 0.01f ? optionalDirection.normalized : ResolveSidestepDirection();
+                playerCombat.NotifyDashRequested(reqDir, bufWin);
+                return false;
+            }
+
+            TryStartSidestep(optionalDirection);
+            return IsSidestepping;
+        }
+
         private void HandleGameplayInputs()
         {
             Keyboard kb = Keyboard.current;
 
             // Interact (E)
-            if (kb != null && kb.eKey.wasPressedThisFrame)
+            if (kb != null && kb.eKey.wasPressedThisFrame && playerInteractor != null)
             {
-                playerInteractor?.TryInteract();
+                playerInteractor.TryInteract();
             }
 
             // Drink Healing Potion (Q or 1)
-            if (kb != null && (kb.qKey.wasPressedThisFrame || kb.digit1Key.wasPressedThisFrame))
+            if (kb != null && (kb.qKey.wasPressedThisFrame || kb.digit1Key.wasPressedThisFrame) && playerInventory != null)
             {
-                playerInventory?.TryUseHealingPotion();
+                playerInventory.TryUseHealingPotion();
             }
 
-            // Dash (Space or LeftShift) — respects AnimEvent_ComboCancelOpen with snappy input buffering.
-            if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame))
+            // Witcher-Style Quick Sidestep Evade (LeftAlt / RightAlt)
+            bool altPressed = kb != null && (kb.leftAltKey.wasPressedThisFrame || kb.rightAltKey.wasPressedThisFrame);
+            bool rollPressed = kb != null && (kb.spaceKey.wasPressedThisFrame || kb.leftShiftKey.wasPressedThisFrame);
+
+            if (altPressed)
             {
                 if (playerCombat == null || playerCombat.CanDashCancel)
                 {
                     _bufferedDashTimer = 0f;
+                    _bufferedEvadeIsSidestep = false;
+                    TryStartSidestep();
+                }
+                else
+                {
+                    float bufWin = Mathf.Max(0.18f, dashCancelBufferWindow);
+                    _bufferedDashTimer = bufWin;
+                    _bufferedEvadeIsSidestep = true;
+                    playerCombat.NotifyDashRequested(ResolveSidestepDirection(), bufWin);
+                }
+            }
+            else if (rollPressed)
+            {
+                if (playerCombat == null || playerCombat.CanDashCancel)
+                {
+                    _bufferedDashTimer = 0f;
+                    _bufferedEvadeIsSidestep = false;
                     TryStartDash();
                 }
                 else
                 {
-                    _bufferedDashTimer = Mathf.Max(0.05f, dashCancelBufferWindow);
+                    float bufWin = Mathf.Max(0.18f, dashCancelBufferWindow);
+                    _bufferedDashTimer = bufWin;
+                    _bufferedEvadeIsSidestep = false;
+                    Vector3 moveDir = ReadMoveDirectionWorld();
+                    playerCombat.NotifyDashRequested(moveDir.sqrMagnitude > 0.01f ? moveDir : _facingDirection, bufWin);
                 }
             }
             else if (_bufferedDashTimer > 0f)
@@ -477,8 +577,13 @@ namespace IssizOrman.Player
                 _bufferedDashTimer = Mathf.Max(0f, _bufferedDashTimer - Time.deltaTime);
                 if (playerCombat == null || playerCombat.CanDashCancel)
                 {
+                    bool wantSidestep = _bufferedEvadeIsSidestep;
                     _bufferedDashTimer = 0f;
-                    TryStartDash();
+                    _bufferedEvadeIsSidestep = false;
+                    if (wantSidestep)
+                        TryStartSidestep();
+                    else
+                        TryStartDash();
                 }
             }
 
@@ -490,7 +595,6 @@ namespace IssizOrman.Player
                     ? playerCombat.GetPointerAimDirection(pointerScreenPos, _facingDirection)
                     : _facingDirection;
 
-                // Do not twist facing early if the click will merely buffer; ExecuteAttack snaps facing on launch.
                 Vector3 resolvedAim = aimDir.sqrMagnitude > 0.001f ? aimDir.normalized : _facingDirection;
                 if (!playerCombat.IsAttacking)
                 {
@@ -512,7 +616,8 @@ namespace IssizOrman.Player
                     if (skillAim.sqrMagnitude > 0.001f)
                     {
                         _facingDirection = skillAim.normalized;
-                        visualRig?.SetFacing(_facingDirection);
+                        if (visualRig != null)
+                            visualRig.SetFacing(_facingDirection);
                     }
                 }
             }
@@ -632,14 +737,55 @@ namespace IssizOrman.Player
         {
             Vector3 moveDir = ReadMoveDirectionWorld();
 
-            if (IsDashing)
+            if (_sidestepTimer > 0f)
+            {
+                float dur = Mathf.Max(0.08f, sidestepDuration);
+                _sidestepElapsed = Mathf.Min(dur, _sidestepElapsed + dt);
+                _sidestepTimer = Mathf.Max(0f, dur - _sidestepElapsed);
+
+                // Snappy Witcher-style ease-out footwork curve (fast burst -> crisp planted stop)
+                const float k = 3.8f;
+                float u = Mathf.Clamp01(_sidestepElapsed / dur);
+                float progress = (1f - Mathf.Exp(-k * u)) / (1f - Mathf.Exp(-k));
+                float targetMoved = sidestepDistance * Mathf.Clamp01(progress);
+                float stepDist = Mathf.Max(0f, targetMoved - _sidestepMoved);
+                _sidestepMoved = targetMoved;
+
+                Vector3 horizontalMove = dt > 0.00001f ? (_sidestepDirection * (stepDist / dt)) : Vector3.zero;
+                ApplyGravityAndMove(horizontalMove, dt);
+
+                // Keep combat stance facing the threat while leaning nimbly into the sidestep!
+                if (visualRig != null)
+                {
+                    visualRig.SetFacing(_sidestepCombatFacing);
+                    visualRig.SetMoveSpeed(Mathf.Lerp(4.2f, 0.8f, u));
+                    visualRig.SetEvadeLean(_sidestepDirection, Mathf.Sin(Mathf.Clamp01(u) * Mathf.PI));
+                }
+
+                // Tight i-frames cover first 90% of sidestep
+                if (_health != null && u > 0.90f && _dashTimer <= 0f)
+                {
+                    _health.IsInvulnerable = false;
+                }
+
+                if (_sidestepTimer <= 0f)
+                {
+                    EndDashVisuals(invokeDashEnded: true);
+                }
+                return;
+            }
+
+            if (_dashTimer > 0f)
             {
                 _dashTimer -= dt;
                 Vector3 horizontalMove = _dashDirection * dashSpeed;
                 ApplyGravityAndMove(horizontalMove, dt);
 
-                visualRig?.SetFacing(_dashDirection);
-                visualRig?.SetMoveSpeed(dashSpeed);
+                if (visualRig != null)
+                {
+                    visualRig.SetFacing(_dashDirection);
+                    visualRig.SetMoveSpeed(dashSpeed);
+                }
 
                 _dashTrailTimer -= dt;
                 if (_dashTrailTimer <= 0f)
@@ -658,22 +804,34 @@ namespace IssizOrman.Player
             bool isMoveLocked = _moveLockTimer > 0f;
             bool isFacingLocked = _facingLockTimer > 0f;
             bool isMoving = !isMoveLocked && moveDir.sqrMagnitude > 0.01f;
+
+            // Synchronized movement cancel during late recovery: exits recovery + Animator CanMoveCancel simultaneously (zero foot-sliding).
+            if (isMoving && playerCombat != null && playerCombat.HasArmedAttack && playerCombat.CanMoveCancel)
+            {
+                playerCombat.NotifyMovementDuringRecovery();
+                _facingLockTimer = 0f;
+                isFacingLocked = false;
+            }
+
             bool isAttacking = playerCombat != null && playerCombat.IsAttacking;
 
             if (isFacingLocked)
             {
                 _facingDirection = _lockedFacingDirection;
-                visualRig?.SetFacing(_lockedFacingDirection);
+                if (visualRig != null)
+                    visualRig.SetFacing(_lockedFacingDirection);
             }
             else if (isAttacking && playerCombat.LastAimDirection.sqrMagnitude > 0.001f)
             {
                 _facingDirection = playerCombat.LastAimDirection.normalized;
-                visualRig?.SetFacing(_facingDirection);
+                if (visualRig != null)
+                    visualRig.SetFacing(_facingDirection);
             }
             else if (isMoving)
             {
                 _facingDirection = moveDir.normalized;
-                visualRig?.SetFacing(_facingDirection);
+                if (visualRig != null)
+                    visualRig.SetFacing(_facingDirection);
             }
 
             float speedFactor = MoveSpeedMultiplier * _slowMultiplier;
@@ -683,14 +841,17 @@ namespace IssizOrman.Player
             Vector3 lungeVelocity = ComputeAttackLungeVelocity(dt);
             ApplyGravityAndMove(horizontalVelocity + lungeVelocity, dt);
 
-            if (isMoving)
+            if (visualRig != null)
             {
-                float actualHorizSpeed = new Vector2(_controller.velocity.x, _controller.velocity.z).magnitude;
-                visualRig?.SetMoveSpeed(Mathf.Max(actualHorizSpeed, currentSpeed * moveDir.magnitude * 0.5f));
-            }
-            else
-            {
-                visualRig?.SetMoveSpeed(0f);
+                if (isMoving)
+                {
+                    float actualHorizSpeed = new Vector2(_controller.velocity.x, _controller.velocity.z).magnitude;
+                    visualRig.SetMoveSpeed(Mathf.Max(actualHorizSpeed, currentSpeed * moveDir.magnitude * 0.5f));
+                }
+                else
+                {
+                    visualRig.SetMoveSpeed(0f);
+                }
             }
 
             if (isMoving && _controller.isGrounded)
@@ -699,7 +860,9 @@ namespace IssizOrman.Player
                 if (_footstepTimer <= 0f)
                 {
                     _footstepTimer = footstepInterval / Mathf.Max(0.45f, speedFactor);
-                    AudioManager.Instance?.PlayFootstep();
+                    AudioManager audio = AudioManager.Instance;
+                    if (audio != null)
+                        audio.PlayFootstep();
                 }
             }
             else
@@ -777,6 +940,59 @@ namespace IssizOrman.Player
             return new Vector3(input.x, 0f, input.y);
         }
 
+        private Vector3 ResolveSidestepDirection(Vector3 optionalDirection = default)
+        {
+            optionalDirection.y = 0f;
+            if (optionalDirection.sqrMagnitude > 0.01f)
+                return optionalDirection.normalized;
+
+            Vector3 moveDir = ReadMoveDirectionWorld();
+            if (moveDir.sqrMagnitude > 0.01f)
+                return moveDir.normalized;
+
+            // No WASD held: nimble back-diagonal lateral weave relative to facing (just like Witcher 3 Alt tap!)
+            Vector3 right = Vector3.Cross(Vector3.up, _facingDirection).normalized;
+            Vector3 weave = (right * 0.78f - _facingDirection * 0.62f);
+            weave.y = 0f;
+            return weave.sqrMagnitude > 0.001f ? weave.normalized : -_facingDirection;
+        }
+
+        private void TryStartSidestep(Vector3 optionalDirection = default)
+        {
+            if (IsDashing || _sidestepCooldownTimer > 0f)
+                return;
+
+            ClearAttackLunge();
+            ClearTemporaryMoveLock();
+            if (playerCombat != null)
+                playerCombat.CancelActiveAttackForDash();
+
+            _sidestepDirection = ResolveSidestepDirection(optionalDirection);
+            // Keep facing toward nearest combat target / current combat axis for immediate counter-slash!
+            _sidestepCombatFacing = _facingDirection.sqrMagnitude > 0.001f ? _facingDirection.normalized : transform.forward;
+            _sidestepTimer = Mathf.Max(0.10f, sidestepDuration);
+            _sidestepElapsed = 0f;
+            _sidestepMoved = 0f;
+            _sidestepCooldownTimer = EffectiveSidestepCooldown;
+
+            if (_health != null)
+                _health.IsInvulnerable = true;
+
+            if (visualRig != null)
+            {
+                visualRig.SetDashing(false);
+                visualRig.SetFacing(_sidestepCombatFacing);
+                visualRig.SetEvadeLean(_sidestepDirection, 1f);
+                visualRig.SetAlpha(sidestepGhostAlpha);
+            }
+
+            AudioManager audio = AudioManager.Instance;
+            if (audio != null)
+                audio.PlayDash();
+
+            OnDashStarted?.Invoke();
+        }
+
         private void TryStartDash()
         {
             if (IsDashing || _dashCooldownTimer > 0f)
@@ -785,7 +1001,8 @@ namespace IssizOrman.Player
             // Cleanly cancel any recovery attack / lunge / move-lock so DashRoll i-frames take over immediately.
             ClearAttackLunge();
             ClearTemporaryMoveLock();
-            playerCombat?.CancelActiveAttackForDash();
+            if (playerCombat != null)
+                playerCombat.CancelActiveAttackForDash();
 
             Vector3 moveDir = ReadMoveDirectionWorld();
             _dashDirection = moveDir.sqrMagnitude > 0.01f ? moveDir.normalized : _facingDirection;
@@ -798,11 +1015,16 @@ namespace IssizOrman.Player
             if (_health != null)
                 _health.IsInvulnerable = true;
 
-            visualRig?.SetFacing(_dashDirection);
-            visualRig?.SetDashing(true);
-            visualRig?.SetAlpha(dashGhostAlpha);
+            if (visualRig != null)
+            {
+                visualRig.SetFacing(_dashDirection);
+                visualRig.SetDashing(true);
+                visualRig.SetAlpha(dashGhostAlpha);
+            }
             SpawnSpriteDashAfterimage();
-            AudioManager.Instance?.PlayDash();
+            AudioManager audio = AudioManager.Instance;
+            if (audio != null)
+                audio.PlayDash();
             NotifyDashCooldown(1f);
             OnDashStarted?.Invoke();
         }
@@ -937,16 +1159,23 @@ namespace IssizOrman.Player
 
         private void EndDashVisuals(bool invokeDashEnded)
         {
-            bool wasDashing = _dashTimer > 0f;
+            bool wasEvading = _dashTimer > 0f || _sidestepTimer > 0f;
             _dashTimer = 0f;
+            _sidestepTimer = 0f;
+            _sidestepElapsed = 0f;
+            _sidestepMoved = 0f;
             if (_health != null)
                 _health.IsInvulnerable = false;
 
-            visualRig?.SetDashing(false);
-            visualRig?.SetAlpha(1f);
+            if (visualRig != null)
+            {
+                visualRig.SetDashing(false);
+                visualRig.SetEvadeLean(Vector3.zero, 0f);
+                visualRig.SetAlpha(1f);
+            }
 
-            // Fire OnDashEnded AFTER clearing dash invulnerability so Yel Adımı post-dash buffs stick cleanly.
-            if (invokeDashEnded && wasDashing)
+            // Fire OnDashEnded AFTER clearing evade invulnerability so Yel Adımı post-evade buffs stick cleanly.
+            if (invokeDashEnded && wasEvading)
             {
                 OnDashEnded?.Invoke();
             }
@@ -1024,6 +1253,11 @@ namespace IssizOrman.Player
 
         private void UpdateDashCooldown(float dt)
         {
+            if (_sidestepCooldownTimer > 0f)
+            {
+                _sidestepCooldownTimer = Mathf.Max(0f, _sidestepCooldownTimer - dt);
+            }
+
             if (_dashCooldownTimer <= 0f)
                 return;
 
@@ -1077,18 +1311,24 @@ namespace IssizOrman.Player
         {
             ResetRunBuffs();
             _facingDirection = Vector3.forward;
-            visualRig?.SetFacing(_facingDirection);
+            if (visualRig != null)
+                visualRig.SetFacing(_facingDirection);
         }
 
         private void HandlePlayerDamaged(int amount, Vector3 hitDirection, GameObject source)
         {
-            AudioManager.Instance?.PlayPlayerHurt();
-            CameraFollow3D.Instance?.Shake(0.24f, 0.15f);
+            AudioManager audio = AudioManager.Instance;
+            if (audio != null)
+                audio.PlayPlayerHurt();
+            CameraFollow3D cam = CameraFollow3D.Instance;
+            if (cam != null)
+                cam.Shake(0.24f, 0.15f);
             if (!IsDashing && (_health == null || !_health.IsDead))
             {
                 // Brief stagger move-lock prevents foot-sliding during the full-body Hit clip
                 ApplyTemporaryMoveLock(0.18f);
-                visualRig?.TriggerHitReact();
+                if (visualRig != null)
+                    visualRig.TriggerHitReact();
             }
         }
 
@@ -1097,8 +1337,11 @@ namespace IssizOrman.Player
             ClearAttackLunge();
             ClearTemporaryMoveLock();
             EndDashVisuals(invokeDashEnded: false);
-            visualRig?.SetMoveSpeed(0f);
-            visualRig?.TriggerDeath();
+            if (visualRig != null)
+            {
+                visualRig.SetMoveSpeed(0f);
+                visualRig.TriggerDeath();
+            }
         }
     }
 }

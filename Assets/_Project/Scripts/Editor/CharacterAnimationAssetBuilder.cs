@@ -638,20 +638,20 @@ namespace IssizOrman.Editor
                     new AnimEventSpec(0.68f, "AnimEvent_ComboCancelOpen")
                 }
             },
-            // Skill (Kut Darbesi): Mixamo great sword high spin attack.fbx (30 fps, trim 14..48 = 1.133s @ 1.65x -> ~0.69s)
+            // Skill (Kut Darbesi): Mixamo great sword high spin attack.fbx (30 fps, trim 18..44 = 0.867s @ 1.40x -> ~619ms)
             new HumanoidAnimClipSpec
             {
                 FileName = "Anim_Skill.fbx",
                 ClipName = "Skill",
                 Loop = false,
-                FirstFrame = 14f,
-                LastFrame = 48f,
+                FirstFrame = 18f,
+                LastFrame = 44f,
                 Events = new[]
                 {
-                    new AnimEventSpec(0.35f, "AnimEvent_SwingStart"),
-                    new AnimEventSpec(0.60f, "AnimEvent_HitImpact"),
-                    new AnimEventSpec(0.74f, "AnimEvent_SwingEnd"),
-                    new AnimEventSpec(0.79f, "AnimEvent_ComboCancelOpen")
+                    new AnimEventSpec(0.30f, "AnimEvent_SwingStart"),
+                    new AnimEventSpec(0.42f, "AnimEvent_HitImpact"),
+                    new AnimEventSpec(0.58f, "AnimEvent_SwingEnd"),
+                    new AnimEventSpec(0.70f, "AnimEvent_ComboCancelOpen")
                 }
             },
             // DashRoll: Mixamo Stand To Roll.fbx (In Place, trim 13..57 -> 44f @ 2.60x)
@@ -883,6 +883,15 @@ namespace IssizOrman.Editor
                 c.lockRootPositionXZ = true;
                 c.keepOriginalPositionXZ = true;
 
+                // Apply dead lead-in / tail frame trims so attacks & rolls hit exact studio ms budgets
+                if (spec.FirstFrame >= 0f && spec.LastFrame > spec.FirstFrame)
+                {
+                    float clampedStart = Mathf.Clamp(spec.FirstFrame, c.firstFrame, c.lastFrame - 1f);
+                    float clampedEnd = Mathf.Clamp(spec.LastFrame, clampedStart + 1f, c.lastFrame);
+                    c.firstFrame = clampedStart;
+                    c.lastFrame = clampedEnd;
+                }
+
                 // Optional safe frame trim (cuts dead Mixamo lead-in/tail frames)
                 if (spec.FirstFrame >= 0f && spec.LastFrame > spec.FirstFrame)
                 {
@@ -954,49 +963,52 @@ namespace IssizOrman.Editor
             new HumanoidAnimClipSpec { FileName = "UAL_Sword1H_Idle.fbx",    ClipName = "UAL_Sword1H_Idle",  Loop = true,  FirstFrame = -1f, LastFrame = -1f, Events = null },
             new HumanoidAnimClipSpec { FileName = "UAL_Sword1H_Walk.fbx",    ClipName = "UAL_Sword1H_Walk",  Loop = true,  FirstFrame = -1f, LastFrame = -1f, Events = null },
             new HumanoidAnimClipSpec { FileName = "UAL_Sword1H_Run.fbx",     ClipName = "UAL_Sword1H_Run",   Loop = true,  FirstFrame = -1f, LastFrame = -1f, Events = null },
+            // Attack1 (30 fps): trim 3..27 (24f = 0.800s @ 1.80x -> 444ms; peak slash f10 -> norm 0.33)
             new HumanoidAnimClipSpec
             {
                 FileName = "UAL_Sword1H_Attack1.fbx",
                 ClipName = "UAL_Sword1H_Attack1",
                 Loop = false,
-                FirstFrame = -1f,
-                LastFrame = -1f,
+                FirstFrame = 3f,
+                LastFrame = 27f,
                 Events = new[]
                 {
-                    new AnimEventSpec { NormalizedTime = 0.24f, FunctionName = "AnimEvent_SwingStart" },
-                    new AnimEventSpec { NormalizedTime = 0.42f, FunctionName = "AnimEvent_HitImpact" },
-                    new AnimEventSpec { NormalizedTime = 0.62f, FunctionName = "AnimEvent_SwingEnd" },
-                    new AnimEventSpec { NormalizedTime = 0.70f, FunctionName = "AnimEvent_ComboCancelOpen" }
+                    new AnimEventSpec { NormalizedTime = 0.22f, FunctionName = "AnimEvent_SwingStart" },
+                    new AnimEventSpec { NormalizedTime = 0.33f, FunctionName = "AnimEvent_HitImpact" },
+                    new AnimEventSpec { NormalizedTime = 0.46f, FunctionName = "AnimEvent_SwingEnd" },
+                    new AnimEventSpec { NormalizedTime = 0.64f, FunctionName = "AnimEvent_ComboCancelOpen" }
                 }
             },
+            // Attack2 (30 fps): trim 20..35 (15f = 0.500s @ 1.08x -> 463ms; cuts 20f dead preamble, peak backhand f26 -> norm 0.40)
             new HumanoidAnimClipSpec
             {
                 FileName = "UAL_Sword1H_Attack2.fbx",
                 ClipName = "UAL_Sword1H_Attack2",
                 Loop = false,
-                FirstFrame = -1f,
-                LastFrame = -1f,
+                FirstFrame = 20f,
+                LastFrame = 35f,
                 Events = new[]
                 {
-                    new AnimEventSpec { NormalizedTime = 0.24f, FunctionName = "AnimEvent_SwingStart" },
-                    new AnimEventSpec { NormalizedTime = 0.44f, FunctionName = "AnimEvent_HitImpact" },
-                    new AnimEventSpec { NormalizedTime = 0.64f, FunctionName = "AnimEvent_SwingEnd" },
-                    new AnimEventSpec { NormalizedTime = 0.72f, FunctionName = "AnimEvent_ComboCancelOpen" }
+                    new AnimEventSpec { NormalizedTime = 0.27f, FunctionName = "AnimEvent_SwingStart" },
+                    new AnimEventSpec { NormalizedTime = 0.40f, FunctionName = "AnimEvent_HitImpact" },
+                    new AnimEventSpec { NormalizedTime = 0.53f, FunctionName = "AnimEvent_SwingEnd" },
+                    new AnimEventSpec { NormalizedTime = 0.67f, FunctionName = "AnimEvent_ComboCancelOpen" }
                 }
             },
+            // Attack3 (30 fps): trim 1..30 (29f = 0.967s @ 1.60x -> 604ms; heavy finisher cleave f11 -> norm 0.36)
             new HumanoidAnimClipSpec
             {
                 FileName = "UAL_Sword1H_Attack3.fbx",
                 ClipName = "UAL_Sword1H_Attack3",
                 Loop = false,
-                FirstFrame = -1f,
-                LastFrame = -1f,
+                FirstFrame = 1f,
+                LastFrame = 30f,
                 Events = new[]
                 {
-                    new AnimEventSpec { NormalizedTime = 0.28f, FunctionName = "AnimEvent_SwingStart" },
-                    new AnimEventSpec { NormalizedTime = 0.48f, FunctionName = "AnimEvent_HitImpact" },
-                    new AnimEventSpec { NormalizedTime = 0.68f, FunctionName = "AnimEvent_SwingEnd" },
-                    new AnimEventSpec { NormalizedTime = 0.76f, FunctionName = "AnimEvent_ComboCancelOpen" }
+                    new AnimEventSpec { NormalizedTime = 0.27f, FunctionName = "AnimEvent_SwingStart" },
+                    new AnimEventSpec { NormalizedTime = 0.36f, FunctionName = "AnimEvent_HitImpact" },
+                    new AnimEventSpec { NormalizedTime = 0.48f, FunctionName = "AnimEvent_SwingEnd" },
+                    new AnimEventSpec { NormalizedTime = 0.62f, FunctionName = "AnimEvent_ComboCancelOpen" }
                 }
             },
             new HumanoidAnimClipSpec
@@ -1044,7 +1056,8 @@ namespace IssizOrman.Editor
                     new AnimEventSpec { NormalizedTime = 0.82f, FunctionName = "AnimEvent_ComboCancelOpen" }
                 }
             },
-            new HumanoidAnimClipSpec { FileName = "UAL_Roll.fbx",            ClipName = "UAL_DashRoll",      Loop = false, FirstFrame = -1f, LastFrame = -1f, Events = null },
+            // DashRoll (30 fps): trim 1..28 (27f = 0.900s @ 3.75x -> 240ms exact sync with dashDuration = 0.24s)
+            new HumanoidAnimClipSpec { FileName = "UAL_Roll.fbx",            ClipName = "UAL_DashRoll",      Loop = false, FirstFrame = 1f, LastFrame = 28f, Events = null },
             new HumanoidAnimClipSpec { FileName = "UAL_Hit_Chest.fbx",       ClipName = "UAL_Hit",           Loop = false, FirstFrame = -1f, LastFrame = -1f, Events = null },
             new HumanoidAnimClipSpec { FileName = "UAL_Death01.fbx",         ClipName = "UAL_Death",         Loop = false, FirstFrame = -1f, LastFrame = -1f, Events = null },
             new HumanoidAnimClipSpec { FileName = "UAL_Interact.fbx",        ClipName = "UAL_Interact",      Loop = false, FirstFrame = -1f, LastFrame = -1f, Events = null }
@@ -1174,6 +1187,15 @@ namespace IssizOrman.Editor
                 c.heightFromFeet = true;
                 c.lockRootPositionXZ = true;
                 c.keepOriginalPositionXZ = true;
+
+                // Apply dead lead-in / tail frame trims so attacks & rolls hit exact studio ms budgets
+                if (spec.FirstFrame >= 0f && spec.LastFrame > spec.FirstFrame)
+                {
+                    float clampedStart = Mathf.Clamp(spec.FirstFrame, c.firstFrame, c.lastFrame - 1f);
+                    float clampedEnd = Mathf.Clamp(spec.LastFrame, clampedStart + 1f, c.lastFrame);
+                    c.firstFrame = clampedStart;
+                    c.lastFrame = clampedEnd;
+                }
 
                 if (spec.Events != null && spec.Events.Length > 0)
                 {
@@ -1338,8 +1360,8 @@ namespace IssizOrman.Editor
             sword1H.closeGraceRadius = 0.88f;
             sword1H.comboResetWindow = 0.62f;
             sword1H.hasSlashVfx = true;
-            sword1H.slashArcColor = new Color(0.46f, 0.60f, 0.64f, 0.42f);
-            sword1H.finisherSlashColor = new Color(0.64f, 0.44f, 0.22f, 0.44f);
+            sword1H.slashArcColor = new Color(0.54f, 0.60f, 0.64f, 0.42f);
+            sword1H.finisherSlashColor = new Color(0.64f, 0.46f, 0.24f, 0.45f);
             sword1H.swingClips = FilterValidClips(swing1, swing2, swing3);
             sword1H.hitClips = FilterValidClips(hitFlesh1, hitFlesh2, hitMetal1);
             sword1H.equipClip = equipSword;
@@ -1348,26 +1370,26 @@ namespace IssizOrman.Editor
                 new WeaponComboStepSpec
                 {
                     baseDamage = 24, rangeBonus = 0.00f, arcDegrees = 120f, sweepSign = 1f,
-                    lungeDistance = 0.24f, lungeDuration = 0.085f, hitStopDuration = 0.040f,
+                    lungeDistance = 0.24f, lungeDuration = 0.080f, hitStopDuration = 0.040f,
                     knockbackScale = 1.00f, deferredKnockbackDistance = 0.24f,
-                    fallbackSwingStart = 0.09f, fallbackHitImpact = 0.17f, fallbackSwingEnd = 0.27f,
-                    fallbackComboCancel = 0.31f, maxSafetyDuration = 0.60f
+                    fallbackSwingStart = 0.11f, fallbackHitImpact = 0.155f, fallbackSwingEnd = 0.225f,
+                    fallbackComboCancel = 0.285f, maxSafetyDuration = 0.48f
                 },
                 new WeaponComboStepSpec
                 {
                     baseDamage = 29, rangeBonus = 0.12f, arcDegrees = 135f, sweepSign = -1f,
-                    lungeDistance = 0.28f, lungeDuration = 0.090f, hitStopDuration = 0.048f,
+                    lungeDistance = 0.28f, lungeDuration = 0.085f, hitStopDuration = 0.048f,
                     knockbackScale = 1.18f, deferredKnockbackDistance = 0.32f,
-                    fallbackSwingStart = 0.10f, fallbackHitImpact = 0.19f, fallbackSwingEnd = 0.29f,
-                    fallbackComboCancel = 0.33f, maxSafetyDuration = 0.64f
+                    fallbackSwingStart = 0.115f, fallbackHitImpact = 0.165f, fallbackSwingEnd = 0.235f,
+                    fallbackComboCancel = 0.300f, maxSafetyDuration = 0.50f
                 },
                 new WeaponComboStepSpec
                 {
                     baseDamage = 44, rangeBonus = 0.28f, arcDegrees = 155f, sweepSign = 1f,
-                    lungeDistance = 0.42f, lungeDuration = 0.100f, hitStopDuration = 0.068f,
+                    lungeDistance = 0.42f, lungeDuration = 0.100f, hitStopDuration = 0.072f,
                     knockbackScale = 1.80f, deferredKnockbackDistance = 0.58f,
-                    fallbackSwingStart = 0.12f, fallbackHitImpact = 0.22f, fallbackSwingEnd = 0.34f,
-                    fallbackComboCancel = 0.39f, maxSafetyDuration = 0.72f
+                    fallbackSwingStart = 0.175f, fallbackHitImpact = 0.230f, fallbackSwingEnd = 0.315f,
+                    fallbackComboCancel = 0.375f, maxSafetyDuration = 0.64f
                 }
             };
             EditorUtility.SetDirty(sword1H);
@@ -1450,21 +1472,8 @@ namespace IssizOrman.Editor
                 return;
             }
 
-            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(AlpHumanoidControllerPath) != null)
-            {
-                AssetDatabase.DeleteAsset(AlpHumanoidControllerPath);
-            }
-
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(AlpHumanoidControllerPath);
-            // Exact 8 parameters aligned 1:1 with CharacterVisualRig
-            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
-            controller.AddParameter("IsMoving", AnimatorControllerParameterType.Bool);
-            controller.AddParameter("IsDashing", AnimatorControllerParameterType.Bool);
-            controller.AddParameter("ComboStep", AnimatorControllerParameterType.Int);
-            controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
-            controller.AddParameter("Skill", AnimatorControllerParameterType.Trigger);
-            controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
-            controller.AddParameter("Die", AnimatorControllerParameterType.Trigger);
+            AnimatorController controller = LoadOrResetAnimatorControllerInPlace(AlpHumanoidControllerPath);
+            AddHeroCombatParameters(controller);
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
 
@@ -1477,7 +1486,8 @@ namespace IssizOrman.Editor
             AnimationClip baseAttack1 = GetClip(ualClips, "UAL_Sword1H_Attack1")             ?? GetClip(legacyClips, "Attack1", "Idle");
             AnimationClip baseAttack2 = GetClip(ualClips, "UAL_Sword1H_Attack2", "UAL_Sword1H_Attack1") ?? GetClip(legacyClips, "Attack2", "Attack1");
             AnimationClip baseAttack3 = GetClip(ualClips, "UAL_Sword1H_Attack3", "UAL_Sword1H_Attack1") ?? GetClip(legacyClips, "Attack3", "Attack2", "Attack1");
-            AnimationClip baseSkill   = GetClip(ualClips, "UAL_Spell_Shoot")                 ?? GetClip(legacyClips, "Skill", "Attack3", "Attack1");
+            // Kut Darbesi uses full spinning sword cleave (Anim_Skill) instead of tiny 12-frame caster shoot
+            AnimationClip baseSkill   = GetClip(legacyClips, "Skill")                        ?? GetClip(ualClips, "UAL_Sword1H_Attack3", "UAL_Spell_Shoot") ?? baseAttack3;
             AnimationClip baseDash    = GetClip(ualClips, "UAL_DashRoll")                    ?? GetClip(legacyClips, "DashRoll", "Run");
             AnimationClip baseHit     = GetClip(ualClips, "UAL_Hit")                         ?? GetClip(legacyClips, "Hit", "Idle");
             AnimationClip baseDeath   = GetClip(ualClips, "UAL_Death")                       ?? GetClip(legacyClips, "Death", "Idle");
@@ -1496,101 +1506,48 @@ namespace IssizOrman.Editor
             if (baseWalk != null) locoTree.AddChild(baseWalk, 2.2f);
             if (baseRun != null)  locoTree.AddChild(baseRun, 4.5f);
 
-            AnimatorState stLoco = sm.AddState("Locomotion", new Vector3(260f, 80f, 0f));
+            AnimatorState stLoco = sm.AddState("Locomotion", new Vector3(240f, 80f, 0f));
             stLoco.motion = locoTree;
             sm.defaultState = stLoco;
 
-            // Snappy full-body 1H combat speeds
+            // Studio-tuned full-body 1H combat speeds synced to trimmed frames (444ms / 463ms / 604ms / 619ms / 240ms)
             AnimatorState stAttack1 = sm.AddState("Attack1", new Vector3(560f, -60f, 0f));
             stAttack1.motion = baseAttack1;
-            stAttack1.speed = hasUal ? 1.75f : 1.85f;
+            stAttack1.speed = hasUal ? 1.80f : 1.85f;
+            stAttack1.speedParameter = "AttackSpeed";
+            stAttack1.speedParameterActive = true;
 
             AnimatorState stAttack2 = sm.AddState("Attack2", new Vector3(560f, 40f, 0f));
             stAttack2.motion = baseAttack2;
-            stAttack2.speed = hasUal ? 1.80f : 1.90f;
+            stAttack2.speed = hasUal ? 1.08f : 1.90f;
+            stAttack2.speedParameter = "AttackSpeed";
+            stAttack2.speedParameterActive = true;
 
             AnimatorState stAttack3 = sm.AddState("Attack3", new Vector3(560f, 140f, 0f));
             stAttack3.motion = baseAttack3;
-            stAttack3.speed = hasUal ? 1.65f : 1.90f;
+            stAttack3.speed = hasUal ? 1.60f : 1.90f;
+            stAttack3.speedParameter = "AttackSpeed";
+            stAttack3.speedParameterActive = true;
 
-            AnimatorState stSkill = sm.AddState("Skill", new Vector3(560f, 240f, 0f));
+            AnimatorState stSkill = sm.AddState("Skill", new Vector3(560f, 250f, 0f));
             stSkill.motion = baseSkill;
-            stSkill.speed = hasUal ? 1.15f : 1.65f;
+            stSkill.speed = 1.40f;
+            stSkill.speedParameter = "AttackSpeed";
+            stSkill.speedParameterActive = true;
 
-            AnimatorState stDash = sm.AddState("DashRoll", new Vector3(260f, -100f, 0f));
+            AnimatorState stDash = sm.AddState("DashRoll", new Vector3(240f, -110f, 0f));
             stDash.motion = baseDash;
-            stDash.speed = hasUal ? 2.40f : 2.60f;
+            stDash.speed = hasUal ? 3.75f : 2.60f;
 
-            AnimatorState stHit = sm.AddState("Hit", new Vector3(40f, -100f, 0f));
+            AnimatorState stHit = sm.AddState("Hit", new Vector3(20f, -110f, 0f));
             stHit.motion = baseHit;
             stHit.speed = hasUal ? 1.15f : 1.60f;
 
-            AnimatorState stDeath = sm.AddState("Death", new Vector3(40f, 220f, 0f));
+            AnimatorState stDeath = sm.AddState("Death", new Vector3(20f, 230f, 0f));
             stDeath.motion = baseDeath;
             stDeath.speed = 1.15f;
 
-            // CRITICAL GUARDRAIL (#5): AnyState -> DashRoll MUST have canTransitionToSelf = false, hasExitTime = false, duration = 0!
-            var tAnyDash = sm.AddAnyStateTransition(stDash);
-            ConfigureInstantTransition(tAnyDash, hasExitTime: false);
-            tAnyDash.canTransitionToSelf = false;
-            tAnyDash.AddCondition(AnimatorConditionMode.If, 0f, "IsDashing");
-
-            var tDashBack = stDash.AddTransition(stLoco);
-            ConfigureSmoothTransition(tDashBack, hasExitTime: false, duration: 0.08f);
-            tDashBack.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDashing");
-
-            // 3-Hit Modular Combo Transitions (Attack1: ComboStep < 2, Attack2: ComboStep == 2, Attack3: ComboStep > 2)
-            var tAnyAtk1 = sm.AddAnyStateTransition(stAttack1);
-            ConfigureSmoothTransition(tAnyAtk1, hasExitTime: false, duration: 0.04f);
-            tAnyAtk1.canTransitionToSelf = true;
-            tAnyAtk1.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
-            tAnyAtk1.AddCondition(AnimatorConditionMode.Less, 2, "ComboStep");
-
-            var tAtk1Back = stAttack1.AddTransition(stLoco);
-            ConfigureSmoothTransition(tAtk1Back, hasExitTime: true, duration: 0.10f, exitTime: 0.88f);
-
-            var tAnyAtk2 = sm.AddAnyStateTransition(stAttack2);
-            ConfigureSmoothTransition(tAnyAtk2, hasExitTime: false, duration: 0.04f);
-            tAnyAtk2.canTransitionToSelf = true;
-            tAnyAtk2.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
-            tAnyAtk2.AddCondition(AnimatorConditionMode.Equals, 2, "ComboStep");
-
-            var tAtk2Back = stAttack2.AddTransition(stLoco);
-            ConfigureSmoothTransition(tAtk2Back, hasExitTime: true, duration: 0.10f, exitTime: 0.88f);
-
-            var tAnyAtk3 = sm.AddAnyStateTransition(stAttack3);
-            ConfigureSmoothTransition(tAnyAtk3, hasExitTime: false, duration: 0.04f);
-            tAnyAtk3.canTransitionToSelf = true;
-            tAnyAtk3.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
-            tAnyAtk3.AddCondition(AnimatorConditionMode.Greater, 2, "ComboStep");
-
-            var tAtk3Back = stAttack3.AddTransition(stLoco);
-            ConfigureSmoothTransition(tAtk3Back, hasExitTime: true, duration: 0.12f, exitTime: 0.88f);
-
-            // Unlockable Kut Darbesi Active Skill
-            var tAnySkill = sm.AddAnyStateTransition(stSkill);
-            ConfigureSmoothTransition(tAnySkill, hasExitTime: false, duration: 0.04f);
-            tAnySkill.canTransitionToSelf = false;
-            tAnySkill.AddCondition(AnimatorConditionMode.If, 0f, "Skill");
-
-            var tSkillBack = stSkill.AddTransition(stLoco);
-            ConfigureSmoothTransition(tSkillBack, hasExitTime: true, duration: 0.12f, exitTime: 0.90f);
-
-            // Hit React (suppressed during DashRoll i-frames)
-            var tAnyHit = sm.AddAnyStateTransition(stHit);
-            ConfigureSmoothTransition(tAnyHit, hasExitTime: false, duration: 0.04f);
-            tAnyHit.canTransitionToSelf = false;
-            tAnyHit.AddCondition(AnimatorConditionMode.If, 0f, "Hit");
-            tAnyHit.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDashing");
-
-            var tHitBack = stHit.AddTransition(stLoco);
-            ConfigureSmoothTransition(tHitBack, hasExitTime: true, duration: 0.10f, exitTime: 0.85f);
-
-            // CRITICAL GUARDRAIL (#5): AnyState -> Death MUST have canTransitionToSelf = false, hasExitTime = false, duration = 0!
-            var tAnyDeath = sm.AddAnyStateTransition(stDeath);
-            ConfigureInstantTransition(tAnyDeath, hasExitTime: false);
-            tAnyDeath.canTransitionToSelf = false;
-            tAnyDeath.AddCondition(AnimatorConditionMode.If, 0f, "Die");
+            WireLinearCombatStateMachine(sm, stLoco, stAttack1, stAttack2, stAttack3, stSkill, stDash, stHit, stDeath);
 
             EditorUtility.SetDirty(controller);
 
@@ -1701,20 +1658,8 @@ namespace IssizOrman.Editor
                 return;
             }
 
-            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(Alp3DControllerPath) != null)
-            {
-                AssetDatabase.DeleteAsset(Alp3DControllerPath);
-            }
-
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(Alp3DControllerPath);
-            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
-            controller.AddParameter("IsMoving", AnimatorControllerParameterType.Bool);
-            controller.AddParameter("IsDashing", AnimatorControllerParameterType.Bool);
-            controller.AddParameter("ComboStep", AnimatorControllerParameterType.Int);
-            controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
-            controller.AddParameter("Skill", AnimatorControllerParameterType.Trigger);
-            controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
-            controller.AddParameter("Die", AnimatorControllerParameterType.Trigger);
+            AnimatorController controller = LoadOrResetAnimatorControllerInPlace(Alp3DControllerPath);
+            AddHeroCombatParameters(controller);
 
             AnimatorStateMachine sm = controller.layers[0].stateMachine;
 
@@ -1748,18 +1693,26 @@ namespace IssizOrman.Editor
             AnimatorState stAttack1 = sm.AddState("Attack1", new Vector3(560f, -60f, 0f));
             stAttack1.motion = clipAttack1;
             stAttack1.speed = 1.15f;
+            stAttack1.speedParameter = "AttackSpeed";
+            stAttack1.speedParameterActive = true;
 
             AnimatorState stAttack2 = sm.AddState("Attack2", new Vector3(560f, 40f, 0f));
             stAttack2.motion = clipAttack2;
             stAttack2.speed = 1.15f;
+            stAttack2.speedParameter = "AttackSpeed";
+            stAttack2.speedParameterActive = true;
 
             AnimatorState stAttack3 = sm.AddState("Attack3", new Vector3(560f, 140f, 0f));
             stAttack3.motion = clipAttack3;
             stAttack3.speed = 1.15f;
+            stAttack3.speedParameter = "AttackSpeed";
+            stAttack3.speedParameterActive = true;
 
             AnimatorState stSkill = sm.AddState("Skill", new Vector3(560f, 240f, 0f));
             stSkill.motion = clipSkill;
             stSkill.speed = 1.05f;
+            stSkill.speedParameter = "AttackSpeed";
+            stSkill.speedParameterActive = true;
 
             AnimatorState stDash = sm.AddState("DashRoll", new Vector3(260f, -100f, 0f));
             stDash.motion = clipDash;
@@ -1772,54 +1725,171 @@ namespace IssizOrman.Editor
             AnimatorState stDeath = sm.AddState("Death", new Vector3(40f, 220f, 0f));
             stDeath.motion = clipDeath;
 
-            // CRITICAL GUARDRAIL (#5): AnyState -> DashRoll MUST have canTransitionToSelf = false, hasExitTime = false, duration = 0!
+            WireLinearCombatStateMachine(sm, stLoco, stAttack1, stAttack2, stAttack3, stSkill, stDash, stHit, stDeath);
+
+            EditorUtility.SetDirty(controller);
+            Debug.Log($"[CharacterAnimationAssetBuilder] Built Alp3DAnimatorController with {clips.Count} embedded FBX clips.");
+        }
+
+        private static AnimatorController LoadOrResetAnimatorControllerInPlace(string assetPath)
+        {
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(assetPath);
+            if (controller == null)
+            {
+                return AnimatorController.CreateAnimatorControllerAtPath(assetPath);
+            }
+
+            // Preserve asset GUID so Player.prefab & AnimatorOverrideControllers never lose their reference!
+            while (controller.layers.Length > 1)
+            {
+                controller.RemoveLayer(controller.layers.Length - 1);
+            }
+
+            AnimatorStateMachine sm = controller.layers[0].stateMachine;
+            sm.anyStateTransitions = Array.Empty<AnimatorStateTransition>();
+            sm.entryTransitions = Array.Empty<AnimatorTransition>();
+            ChildAnimatorState[] states = sm.states;
+            for (int i = 0; i < states.Length; i++)
+            {
+                sm.RemoveState(states[i].state);
+            }
+            ChildAnimatorStateMachine[] subMachines = sm.stateMachines;
+            for (int i = 0; i < subMachines.Length; i++)
+            {
+                sm.RemoveStateMachine(subMachines[i].stateMachine);
+            }
+
+            // Clean up orphaned sub-asset BlendTrees from prior builds
+            UnityEngine.Object[] subAssets = AssetDatabase.LoadAllAssetsAtPath(assetPath);
+            for (int i = 0; i < subAssets.Length; i++)
+            {
+                if (subAssets[i] is BlendTree bt)
+                {
+                    UnityEngine.Object.DestroyImmediate(bt, allowDestroyingAssets: true);
+                }
+            }
+
+            while (controller.parameters.Length > 0)
+            {
+                controller.RemoveParameter(controller.parameters.Length - 1);
+            }
+
+            return controller;
+        }
+
+        private static void AddHeroCombatParameters(AnimatorController controller)
+        {
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("IsMoving", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("IsDashing", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("ComboStep", AnimatorControllerParameterType.Int);
+            controller.AddParameter(new AnimatorControllerParameter
+            {
+                name = "AttackSpeed",
+                type = AnimatorControllerParameterType.Float,
+                defaultFloat = 1f
+            });
+            controller.AddParameter("CanMoveCancel", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Skill", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Hit", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Die", AnimatorControllerParameterType.Trigger);
+        }
+
+        /// <summary>
+        /// Deterministic linear combo state machine (COMBAT_ANIMATION_RD_AND_HANDOFF.md §3.2):
+        /// Zero AnyState -> Attack1/2/3 self-transitions, Source interruption on recovery exits,
+        /// CanMoveCancel early locomotion exit (zero foot-sliding), and Guardrail #5 emergency interrupts.
+        /// </summary>
+        private static void WireLinearCombatStateMachine(
+            AnimatorStateMachine sm,
+            AnimatorState stLoco,
+            AnimatorState stAttack1,
+            AnimatorState stAttack2,
+            AnimatorState stAttack3,
+            AnimatorState stSkill,
+            AnimatorState stDash,
+            AnimatorState stHit,
+            AnimatorState stDeath)
+        {
+            // 1. Locomotion -> Attack1/2/3 (supports fresh start + resuming combo within comboResetWindow)
+            var tLocoAtk1 = stLoco.AddTransition(stAttack1);
+            ConfigureSmoothTransition(tLocoAtk1, hasExitTime: false, duration: 0.05f);
+            tLocoAtk1.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
+            tLocoAtk1.AddCondition(AnimatorConditionMode.Equals, 1, "ComboStep");
+
+            var tLocoAtk2 = stLoco.AddTransition(stAttack2);
+            ConfigureSmoothTransition(tLocoAtk2, hasExitTime: false, duration: 0.05f);
+            tLocoAtk2.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
+            tLocoAtk2.AddCondition(AnimatorConditionMode.Equals, 2, "ComboStep");
+
+            var tLocoAtk3 = stLoco.AddTransition(stAttack3);
+            ConfigureSmoothTransition(tLocoAtk3, hasExitTime: false, duration: 0.05f);
+            tLocoAtk3.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
+            tLocoAtk3.AddCondition(AnimatorConditionMode.Equals, 3, "ComboStep");
+
+            // 2. Linear Combo Chain: Attack1 -> Attack2 -> Attack3 -> (after commit lock) Attack1
+            var tAtk1To2 = stAttack1.AddTransition(stAttack2);
+            ConfigureSmoothTransition(tAtk1To2, hasExitTime: false, duration: 0.06f);
+            tAtk1To2.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
+            tAtk1To2.AddCondition(AnimatorConditionMode.Equals, 2, "ComboStep");
+
+            var tAtk2To3 = stAttack2.AddTransition(stAttack3);
+            ConfigureSmoothTransition(tAtk2To3, hasExitTime: false, duration: 0.07f);
+            tAtk2To3.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
+            tAtk2To3.AddCondition(AnimatorConditionMode.Equals, 3, "ComboStep");
+
+            var tAtk3To1 = stAttack3.AddTransition(stAttack1);
+            ConfigureSmoothTransition(tAtk3To1, hasExitTime: false, duration: 0.06f);
+            tAtk3To1.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
+            tAtk3To1.AddCondition(AnimatorConditionMode.Equals, 1, "ComboStep");
+
+            // 3. Natural & Early Move-Cancel Exits -> Locomotion (InterruptionSource = Source prevents latched triggers!)
+            WireAttackExitsToLocomotion(stAttack1, stLoco, exitTime: 0.90f, exitDur: 0.10f);
+            WireAttackExitsToLocomotion(stAttack2, stLoco, exitTime: 0.90f, exitDur: 0.10f);
+            WireAttackExitsToLocomotion(stAttack3, stLoco, exitTime: 0.92f, exitDur: 0.12f);
+
+            // 4. Kut Darbesi (Skill) linear transitions (no AnyState self-retrigger)
+            var tLocoSkill = stLoco.AddTransition(stSkill);
+            ConfigureSmoothTransition(tLocoSkill, hasExitTime: false, duration: 0.05f);
+            tLocoSkill.AddCondition(AnimatorConditionMode.If, 0f, "Skill");
+
+            var tAtk1Skill = stAttack1.AddTransition(stSkill);
+            ConfigureSmoothTransition(tAtk1Skill, hasExitTime: false, duration: 0.06f);
+            tAtk1Skill.AddCondition(AnimatorConditionMode.If, 0f, "Skill");
+
+            var tAtk2Skill = stAttack2.AddTransition(stSkill);
+            ConfigureSmoothTransition(tAtk2Skill, hasExitTime: false, duration: 0.06f);
+            tAtk2Skill.AddCondition(AnimatorConditionMode.If, 0f, "Skill");
+
+            var tAtk3Skill = stAttack3.AddTransition(stSkill);
+            ConfigureSmoothTransition(tAtk3Skill, hasExitTime: false, duration: 0.06f);
+            tAtk3Skill.AddCondition(AnimatorConditionMode.If, 0f, "Skill");
+
+            var tSkillToAtk1 = stSkill.AddTransition(stAttack1);
+            ConfigureSmoothTransition(tSkillToAtk1, hasExitTime: false, duration: 0.06f);
+            tSkillToAtk1.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
+            tSkillToAtk1.AddCondition(AnimatorConditionMode.Equals, 1, "ComboStep");
+
+            WireAttackExitsToLocomotion(stSkill, stLoco, exitTime: 0.90f, exitDur: 0.12f);
+
+            // 5. CRITICAL GUARDRAIL (#5): Emergency AnyState interrupts ONLY (DashRoll, Hit, Death) — ALL canTransitionToSelf = false!
             var tAnyDash = sm.AddAnyStateTransition(stDash);
             ConfigureInstantTransition(tAnyDash, hasExitTime: false);
             tAnyDash.canTransitionToSelf = false;
             tAnyDash.AddCondition(AnimatorConditionMode.If, 0f, "IsDashing");
 
+            var tDashToAtk1 = stDash.AddTransition(stAttack1);
+            ConfigureSmoothTransition(tDashToAtk1, hasExitTime: false, duration: 0.05f);
+            tDashToAtk1.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDashing");
+            tDashToAtk1.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
+            tDashToAtk1.AddCondition(AnimatorConditionMode.Equals, 1, "ComboStep");
+
             var tDashBack = stDash.AddTransition(stLoco);
-            ConfigureSmoothTransition(tDashBack, hasExitTime: false, duration: 0.08f);
+            ConfigureSmoothTransition(tDashBack, hasExitTime: false, duration: 0.06f);
+            tDashBack.interruptionSource = TransitionInterruptionSource.Source;
             tDashBack.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDashing");
 
-            // 3-Hit Combo Transitions (Attack1: ComboStep < 2, Attack2: ComboStep == 2, Attack3: ComboStep > 2)
-            var tAnyAtk1 = sm.AddAnyStateTransition(stAttack1);
-            ConfigureSmoothTransition(tAnyAtk1, hasExitTime: false, duration: 0.04f);
-            tAnyAtk1.canTransitionToSelf = true;
-            tAnyAtk1.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
-            tAnyAtk1.AddCondition(AnimatorConditionMode.Less, 2, "ComboStep");
-
-            var tAtk1Back = stAttack1.AddTransition(stLoco);
-            ConfigureSmoothTransition(tAtk1Back, hasExitTime: true, duration: 0.10f, exitTime: 0.88f);
-
-            var tAnyAtk2 = sm.AddAnyStateTransition(stAttack2);
-            ConfigureSmoothTransition(tAnyAtk2, hasExitTime: false, duration: 0.04f);
-            tAnyAtk2.canTransitionToSelf = true;
-            tAnyAtk2.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
-            tAnyAtk2.AddCondition(AnimatorConditionMode.Equals, 2, "ComboStep");
-
-            var tAtk2Back = stAttack2.AddTransition(stLoco);
-            ConfigureSmoothTransition(tAtk2Back, hasExitTime: true, duration: 0.10f, exitTime: 0.88f);
-
-            var tAnyAtk3 = sm.AddAnyStateTransition(stAttack3);
-            ConfigureSmoothTransition(tAnyAtk3, hasExitTime: false, duration: 0.04f);
-            tAnyAtk3.canTransitionToSelf = true;
-            tAnyAtk3.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
-            tAnyAtk3.AddCondition(AnimatorConditionMode.Greater, 2, "ComboStep");
-
-            var tAtk3Back = stAttack3.AddTransition(stLoco);
-            ConfigureSmoothTransition(tAtk3Back, hasExitTime: true, duration: 0.12f, exitTime: 0.88f);
-
-            // Unlockable Kut Active Skill
-            var tAnySkill = sm.AddAnyStateTransition(stSkill);
-            ConfigureSmoothTransition(tAnySkill, hasExitTime: false, duration: 0.04f);
-            tAnySkill.canTransitionToSelf = false;
-            tAnySkill.AddCondition(AnimatorConditionMode.If, 0f, "Skill");
-
-            var tSkillBack = stSkill.AddTransition(stLoco);
-            ConfigureSmoothTransition(tSkillBack, hasExitTime: true, duration: 0.12f, exitTime: 0.90f);
-
-            // Hit React (only when not dashing so dash i-frames stay smooth)
             var tAnyHit = sm.AddAnyStateTransition(stHit);
             ConfigureSmoothTransition(tAnyHit, hasExitTime: false, duration: 0.04f);
             tAnyHit.canTransitionToSelf = false;
@@ -1827,16 +1897,26 @@ namespace IssizOrman.Editor
             tAnyHit.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsDashing");
 
             var tHitBack = stHit.AddTransition(stLoco);
-            ConfigureSmoothTransition(tHitBack, hasExitTime: true, duration: 0.10f, exitTime: 0.85f);
+            ConfigureSmoothTransition(tHitBack, hasExitTime: true, duration: 0.08f, exitTime: 0.85f);
+            tHitBack.interruptionSource = TransitionInterruptionSource.Source;
 
-            // CRITICAL GUARDRAIL (#5): AnyState -> Death MUST have canTransitionToSelf = false, hasExitTime = false, duration = 0!
             var tAnyDeath = sm.AddAnyStateTransition(stDeath);
             ConfigureInstantTransition(tAnyDeath, hasExitTime: false);
             tAnyDeath.canTransitionToSelf = false;
             tAnyDeath.AddCondition(AnimatorConditionMode.If, 0f, "Die");
+        }
 
-            EditorUtility.SetDirty(controller);
-            Debug.Log($"[CharacterAnimationAssetBuilder] Built Alp3DAnimatorController with {clips.Count} embedded FBX clips.");
+        private static void WireAttackExitsToLocomotion(AnimatorState attackState, AnimatorState stLoco, float exitTime, float exitDur)
+        {
+            var tMoveCancel = attackState.AddTransition(stLoco);
+            ConfigureSmoothTransition(tMoveCancel, hasExitTime: false, duration: 0.08f);
+            tMoveCancel.interruptionSource = TransitionInterruptionSource.Source;
+            tMoveCancel.AddCondition(AnimatorConditionMode.If, 0f, "CanMoveCancel");
+            tMoveCancel.AddCondition(AnimatorConditionMode.If, 0f, "IsMoving");
+
+            var tExit = attackState.AddTransition(stLoco);
+            ConfigureSmoothTransition(tExit, hasExitTime: true, duration: exitDur, exitTime: exitTime);
+            tExit.interruptionSource = TransitionInterruptionSource.Source;
         }
 
         // =========================================================================
@@ -1894,6 +1974,13 @@ namespace IssizOrman.Editor
             importer.SaveAndReimport();
         }
 
+        public static void RebuildWolfAnimatorOnly()
+        {
+            BuildWolfSkeletalAnimations();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+        }
+
         private static void BuildWolfSkeletalAnimations()
         {
             if (AssetImporter.GetAtPath(WolfLowPolyFbxPath) == null)
@@ -1919,14 +2006,16 @@ namespace IssizOrman.Editor
                 return;
             }
 
-            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(WolfControllerPath) != null)
-            {
-                AssetDatabase.DeleteAsset(WolfControllerPath);
-            }
-
-            AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(WolfControllerPath);
-            // 10 active parameters aligned 1:1 with JackalAI (dead IsMoving removed)
+            // Preserve WolfAnimatorController GUID in place so Jackal.prefab & AlphaJackal.prefab never lose references!
+            AnimatorController controller = LoadOrResetAnimatorControllerInPlace(WolfControllerPath);
+            // 11 active parameters aligned 1:1 with JackalAI & AlphaBossController
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter(new AnimatorControllerParameter
+            {
+                name = "SpeedScale",
+                type = AnimatorControllerParameterType.Float,
+                defaultFloat = 1f
+            });
             controller.AddParameter("IsTelegraphing", AnimatorControllerParameterType.Bool);
             controller.AddParameter("PatrolVariant", AnimatorControllerParameterType.Int);
             controller.AddParameter("HitSide", AnimatorControllerParameterType.Float);
@@ -1953,7 +2042,7 @@ namespace IssizOrman.Editor
             AnimationClip clipHitRight = GetClip(clips, "Idle_HitReact_Right", "Idle_HitReact_Left", "Idle");
             AnimationClip clipDeath = GetClip(clips, "Death", "Idle");
 
-            // 1. Locomotion 1D BlendTree (Idle 0.0, Walk 2.2, Gallop 4.8)
+            // 1. Locomotion 1D BlendTree (Idle 0.0, Walk 2.1, Gallop 4.6)
             BlendTree locoTree = new BlendTree
             {
                 name = "LocomotionBlendTree",
@@ -1964,8 +2053,8 @@ namespace IssizOrman.Editor
             AssetDatabase.AddObjectToAsset(locoTree, controller);
 
             if (clipIdle != null) locoTree.AddChild(clipIdle, 0.0f);
-            if (clipWalk != null) locoTree.AddChild(clipWalk, 2.2f);
-            if (clipGallop != null) locoTree.AddChild(clipGallop, 4.8f);
+            if (clipWalk != null) locoTree.AddChild(clipWalk, 2.1f);
+            if (clipGallop != null) locoTree.AddChild(clipGallop, 4.6f);
 
             AnimatorState stLoco = sm.AddState("Locomotion", new Vector3(260, 60, 0));
             stLoco.motion = locoTree;
@@ -1980,27 +2069,37 @@ namespace IssizOrman.Editor
             stPatrolForage.motion = clipEating;
             stPatrolForage.speed = 0.95f;
 
-            // 3. StalkCoil Telegraph State (Idle_2_HeadLow @ 1.6x, paired with procedural LateUpdate coil)
+            // 3. StalkCoil Telegraph State (tense predatory crouch, driven by SpeedScale)
             AnimatorState stStalkCoil = sm.AddState("StalkCoil", new Vector3(560, 60, 0));
             stStalkCoil.motion = clipTelegraph;
-            stStalkCoil.speed = 1.6f;
+            stStalkCoil.speed = 1.75f;
+            stStalkCoil.speedParameter = "SpeedScale";
+            stStalkCoil.speedParameterActive = true;
 
-            // 4. Combat Action States (QuickBite, PounceLeap, LandingSkid, BossSlam)
+            // 4. Snappy Predatory Combat States (SpeedScale accelerates Alpha Boss Phase 2/3!)
             AnimatorState stQuickBite = sm.AddState("QuickBite", new Vector3(520, 180, 0));
             stQuickBite.motion = clipAttack;
-            stQuickBite.speed = 1.45f;
+            stQuickBite.speed = 1.85f;
+            stQuickBite.speedParameter = "SpeedScale";
+            stQuickBite.speedParameterActive = true;
 
             AnimatorState stPounceLeap = sm.AddState("PounceLeap", new Vector3(520, -60, 0));
             stPounceLeap.motion = clipLunge;
-            stPounceLeap.speed = 1.30f;
+            stPounceLeap.speed = 1.55f;
+            stPounceLeap.speedParameter = "SpeedScale";
+            stPounceLeap.speedParameterActive = true;
 
             AnimatorState stLandingSkid = sm.AddState("LandingSkid", new Vector3(760, -60, 0));
             stLandingSkid.motion = clipJumpToIdle;
-            stLandingSkid.speed = 1.15f;
+            stLandingSkid.speed = 1.50f;
+            stLandingSkid.speedParameter = "SpeedScale";
+            stLandingSkid.speedParameterActive = true;
 
             AnimatorState stBossSlam = sm.AddState("BossSlam", new Vector3(760, 180, 0));
             stBossSlam.motion = clipJumpToIdle;
-            stBossSlam.speed = 1.0f;
+            stBossSlam.speed = 1.35f;
+            stBossSlam.speedParameter = "SpeedScale";
+            stBossSlam.speedParameterActive = true;
 
             // 5. Directional HitReact 1D BlendTree (HitSide < 0 => Left, >= 0 => Right)
             BlendTree hitTree = new BlendTree
@@ -2017,21 +2116,34 @@ namespace IssizOrman.Editor
 
             AnimatorState stHit = sm.AddState("HitReact", new Vector3(40, -60, 0));
             stHit.motion = hitTree;
-            stHit.speed = 1.25f;
+            stHit.speed = 1.45f;
 
             // 6. Death State
             AnimatorState stDeath = sm.AddState("Death", new Vector3(40, 200, 0));
             stDeath.motion = clipDeath;
-            stDeath.speed = 1.0f;
+            stDeath.speed = 1.05f;
 
             // --- Transitions ---
-            // Locomotion <-> StalkCoil
+            // Locomotion <-> StalkCoil (direct coil->attack paths prevent popping through Locomotion!)
             var tToCoil = stLoco.AddTransition(stStalkCoil);
             ConfigureSmoothTransition(tToCoil, hasExitTime: false, duration: 0.06f);
             tToCoil.AddCondition(AnimatorConditionMode.If, 0f, "IsTelegraphing");
 
+            var tCoilToBite = stStalkCoil.AddTransition(stQuickBite);
+            ConfigureSmoothTransition(tCoilToBite, hasExitTime: false, duration: 0.04f);
+            tCoilToBite.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
+
+            var tCoilToLeap = stStalkCoil.AddTransition(stPounceLeap);
+            ConfigureSmoothTransition(tCoilToLeap, hasExitTime: false, duration: 0.04f);
+            tCoilToLeap.AddCondition(AnimatorConditionMode.If, 0f, "Lunge");
+
+            var tCoilToSlam = stStalkCoil.AddTransition(stBossSlam);
+            ConfigureSmoothTransition(tCoilToSlam, hasExitTime: false, duration: 0.05f);
+            tCoilToSlam.AddCondition(AnimatorConditionMode.If, 0f, "Slam");
+
             var tFromCoil = stStalkCoil.AddTransition(stLoco);
             ConfigureSmoothTransition(tFromCoil, hasExitTime: false, duration: 0.08f);
+            tFromCoil.interruptionSource = TransitionInterruptionSource.Source;
             tFromCoil.AddCondition(AnimatorConditionMode.IfNot, 0f, "IsTelegraphing");
 
             // Locomotion <-> PatrolLookAround (PatrolVariant == 1)
@@ -2079,7 +2191,8 @@ namespace IssizOrman.Editor
             tAnyAttack.AddCondition(AnimatorConditionMode.If, 0f, "Attack");
 
             var tAttackBack = stQuickBite.AddTransition(stLoco);
-            ConfigureSmoothTransition(tAttackBack, hasExitTime: true, duration: 0.10f, exitTime: 0.88f);
+            ConfigureSmoothTransition(tAttackBack, hasExitTime: true, duration: 0.09f, exitTime: 0.86f);
+            tAttackBack.interruptionSource = TransitionInterruptionSource.Source;
 
             // AnyState -> PounceLeap
             var tAnyLunge = sm.AddAnyStateTransition(stPounceLeap);
@@ -2088,7 +2201,8 @@ namespace IssizOrman.Editor
             tAnyLunge.AddCondition(AnimatorConditionMode.If, 0f, "Lunge");
 
             var tLungeBack = stPounceLeap.AddTransition(stLoco);
-            ConfigureSmoothTransition(tLungeBack, hasExitTime: true, duration: 0.12f, exitTime: 0.88f);
+            ConfigureSmoothTransition(tLungeBack, hasExitTime: true, duration: 0.10f, exitTime: 0.86f);
+            tLungeBack.interruptionSource = TransitionInterruptionSource.Source;
 
             // AnyState -> LandingSkid (SkidRecovery / RecoilHop landing)
             var tAnyLand = sm.AddAnyStateTransition(stLandingSkid);
@@ -2097,7 +2211,8 @@ namespace IssizOrman.Editor
             tAnyLand.AddCondition(AnimatorConditionMode.If, 0f, "Land");
 
             var tLandBack = stLandingSkid.AddTransition(stLoco);
-            ConfigureSmoothTransition(tLandBack, hasExitTime: true, duration: 0.10f, exitTime: 0.86f);
+            ConfigureSmoothTransition(tLandBack, hasExitTime: true, duration: 0.09f, exitTime: 0.84f);
+            tLandBack.interruptionSource = TransitionInterruptionSource.Source;
 
             // AnyState -> BossSlam (Alpha Phase 2 Ground Slam)
             var tAnySlam = sm.AddAnyStateTransition(stBossSlam);
@@ -2106,7 +2221,8 @@ namespace IssizOrman.Editor
             tAnySlam.AddCondition(AnimatorConditionMode.If, 0f, "Slam");
 
             var tSlamBack = stBossSlam.AddTransition(stLoco);
-            ConfigureSmoothTransition(tSlamBack, hasExitTime: true, duration: 0.12f, exitTime: 0.88f);
+            ConfigureSmoothTransition(tSlamBack, hasExitTime: true, duration: 0.10f, exitTime: 0.86f);
+            tSlamBack.interruptionSource = TransitionInterruptionSource.Source;
 
             // AnyState -> HitReact (directional L/R via HitSide)
             var tAnyHit = sm.AddAnyStateTransition(stHit);
@@ -2115,7 +2231,8 @@ namespace IssizOrman.Editor
             tAnyHit.AddCondition(AnimatorConditionMode.If, 0f, "Hit");
 
             var tHitBack = stHit.AddTransition(stLoco);
-            ConfigureSmoothTransition(tHitBack, hasExitTime: true, duration: 0.10f, exitTime: 0.85f);
+            ConfigureSmoothTransition(tHitBack, hasExitTime: true, duration: 0.08f, exitTime: 0.84f);
+            tHitBack.interruptionSource = TransitionInterruptionSource.Source;
 
             // CRITICAL GUARDRAIL (#5): AnyState -> Death MUST have canTransitionToSelf = false, hasExitTime = false, duration = 0!
             var tAnyDeath = sm.AddAnyStateTransition(stDeath);

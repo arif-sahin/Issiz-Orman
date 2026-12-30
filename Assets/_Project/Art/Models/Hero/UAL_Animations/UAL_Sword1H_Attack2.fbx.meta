@@ -35,8 +35,8 @@ ModelImporter:
       name: UAL_Sword1H_Attack2
       takeName: Scene
       internalID: -623603649343465320
-      firstFrame: 0
-      lastFrame: 36
+      firstFrame: 20
+      lastFrame: 35
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -56,28 +56,28 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
-      - time: 0.24
+      - time: 0.27
         functionName: AnimEvent_SwingStart
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.44
+      - time: 0.4
         functionName: AnimEvent_HitImpact
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.64
+      - time: 0.53
         functionName: AnimEvent_SwingEnd
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.72
+      - time: 0.67
         functionName: AnimEvent_ComboCancelOpen
         data: 
         objectReferenceParameter: {instanceID: 0}

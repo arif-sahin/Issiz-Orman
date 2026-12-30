@@ -282,6 +282,7 @@ GameObject:
   - component: {fileID: 22478112385503246}
   - component: {fileID: 4840644683548394160}
   - component: {fileID: 2352436752865757497}
+  - component: {fileID: 2476686921691488882}
   m_Layer: 7
   m_Name: Player
   m_TagString: Player
@@ -376,7 +377,8 @@ MonoBehaviour:
   interactRange: 3.1
   interactableLayerMask:
     serializedVersion: 2
-    m_Bits: 1024
+    m_Bits: 4294967295
+  alwaysIncludeDefaultAndInteractableLayers: 1
   scanInterval: 0.08
   scanOffset: {x: 0, y: 0.8, z: 0}
 --- !u!114 &4840644683548394160
@@ -400,13 +402,17 @@ MonoBehaviour:
   hitLayerMask:
     serializedVersion: 2
     m_Bits: 768
-  comboResetWindow: 0.58
-  inputBufferWindow: 0.22
+  comboResetWindow: 0.62
+  inputBufferWindow: 0.3
   softMagnetMaxAngle: 18
+  startingWeapon: {fileID: 11400000, guid: 18e29043106e8f445a330742f6bc5572, type: 2}
+  startingOffHand: {fileID: 0}
+  slashCrescentTexture: {fileID: 2800000, guid: b8b53b3f9bf6f9c48874a274e776c324, type: 3}
+  slashRibbonTexture: {fileID: 2800000, guid: da92b51e8ab31dd4da74b42f7c327dd5, type: 3}
   activeSkillBaseDamage: 62
   activeSkillCooldown: 5.5
-  activeSkillCastDuration: 0.48
-  activeSkillMoveLockDuration: 0.3
+  activeSkillCastDuration: 0.62
+  activeSkillMoveLockDuration: 0.44
   activeSkillRange: 5.2
   activeSkillArcDegrees: 115
   activeSkillCloseGraceRadius: 1.35
@@ -416,8 +422,9 @@ MonoBehaviour:
   slashVisualOuterRadius: 1.38
   slashVisualInnerRadius: 1.06
   softGlowParticleTexture: {fileID: 0}
-  slashArcColor: {r: 0.62, g: 0.54, b: 0.42, a: 0.44}
-  finisherSlashColor: {r: 0.65, g: 0.5, b: 0.26, a: 0.45}
+  slashArcColor: {r: 0.54, g: 0.6, b: 0.64, a: 0.42}
+  backhandSlashColor: {r: 0.58, g: 0.56, b: 0.5, a: 0.43}
+  finisherSlashColor: {r: 0.64, g: 0.46, b: 0.24, a: 0.45}
   kutSkillWaveColor: {r: 0.3, g: 0.64, b: 0.6, a: 0.45}
   yelSurgeSlashColor: {r: 0.3, g: 0.64, b: 0.6, a: 0.45}
   visualRig: {fileID: 2600900339869858970}
@@ -437,19 +444,35 @@ MonoBehaviour:
   moveSpeed: 5.9
   gravity: -14
   footstepInterval: 0.36
-  dashSpeed: 14.5
-  dashDuration: 0.18
+  dashSpeed: 11.5
+  dashDuration: 0.24
   dashCooldown: 1.1
   dashGhostAlpha: 0.72
   dashTrailInterval: 0.045
   dashTrailLifetime: 0.18
   dashTrailColor: {r: 0.92, g: 0.94, b: 1, a: 0.42}
+  sidestepDistance: 1.65
+  sidestepDuration: 0.17
+  sidestepCooldown: 0.45
+  sidestepGhostAlpha: 0.8
   attackLungeEnemyClampDistance: 0.75
   dashCancelBufferWindow: 0.16
   visualRig: {fileID: 2600900339869858970}
   playerCombat: {fileID: 4840644683548394160}
   playerInteractor: {fileID: 22478112385503246}
   playerInventory: {fileID: 4997627736198633323}
+--- !u!114 &2476686921691488882
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4676009393609851476}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 64d65461a5b97c94eab2ac4fab5a7320, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::IssizOrman.Visuals.SwordSlashVfxController
 --- !u!1 &5363190040387726197
 GameObject:
   m_ObjectHideFlags: 0
@@ -571,6 +594,8 @@ MonoBehaviour:
   receiveShadows: 1
   swordTipSocket: {fileID: 9096330871494783139}
   swordBaseSocket: {fileID: 4740684661032346911}
+  weaponMountSocket: {fileID: 0}
+  offHandMountSocket: {fileID: 0}
   slashOriginTransform: {fileID: 0}
   fallbackSwordTipLocalOffset: {x: 0.42, y: 1.08, z: 1.15}
   fallbackSwordBaseLocalOffset: {x: 0.3, y: 1, z: 0.36}
@@ -625,6 +650,7 @@ GameObject:
   - component: {fileID: 7018438563415402340}
   - component: {fileID: 5483826112385772276}
   - component: {fileID: 4320505223762868353}
+  - component: {fileID: 3302281977392613510}
   m_Layer: 7
   m_Name: GroundShadowDisc
   m_TagString: Untagged
@@ -704,6 +730,19 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &3302281977392613510
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8918164139995164226}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 644debc0b7d33d043af3caab53baa000, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.GPUDriven.Runtime::UnityEngine.Rendering.DisallowGPUDrivenRendering
+  m_applyToChildrenRecursively: 0
 --- !u!1001 &2779113635340298639
 PrefabInstance:
   m_ObjectHideFlags: 0

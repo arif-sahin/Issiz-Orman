@@ -143,6 +143,8 @@ namespace IssizOrman.Visuals
         private static readonly int MoveXHash = Animator.StringToHash("MoveX");
         private static readonly int MoveYHash = Animator.StringToHash("MoveY");
         private static readonly int ComboStepHash = Animator.StringToHash("ComboStep");
+        private static readonly int AttackSpeedHash = Animator.StringToHash("AttackSpeed");
+        private static readonly int CanMoveCancelHash = Animator.StringToHash("CanMoveCancel");
         private static readonly int AttackHash = Animator.StringToHash("Attack");
         private static readonly int AttackTriggerHash = Animator.StringToHash("AttackTrigger");
         private static readonly int LungeHash = Animator.StringToHash("Lunge");
@@ -167,6 +169,9 @@ namespace IssizOrman.Visuals
 
         private Vector3 _targetFacing = Vector3.forward;
         private bool _hasFacingTarget;
+        private Vector3 _evadeLeanWorldDir = Vector3.zero;
+        private float _evadeLeanTarget;
+        private float _evadeLeanCurrent;
         private int _currentFacingDir = FacingSouth;
         private Vector2 _currentScreenFacing = new Vector2(0f, -1f);
         private bool _lastSideFlipX;
@@ -201,6 +206,8 @@ namespace IssizOrman.Visuals
         private bool _hasMoveXParam;
         private bool _hasMoveYParam;
         private bool _hasComboStepParam;
+        private bool _hasAttackSpeedParam;
+        private bool _hasCanMoveCancelParam;
         private bool _hasAttackParam;
         private bool _hasAttackTriggerParam;
         private bool _hasLungeParam;
@@ -620,15 +627,94 @@ namespace IssizOrman.Visuals
         }
 
         /// <summary>
+        /// Applies a nimble Witcher-style sidestep torso lean (0..1) along evadeWorldDir while
+        /// keeping Alp upright in sword guard facing the combat target.
+        /// </summary>
+        public void SetEvadeLean(Vector3 evadeWorldDir, float amount)
+        {
+            evadeWorldDir.y = 0f;
+            if (evadeWorldDir.sqrMagnitude > 0.001f)
+            {
+                _evadeLeanWorldDir = evadeWorldDir.normalized;
+            }
+            _evadeLeanTarget = _isDead ? 0f : Mathf.Clamp01(amount);
+        }
+
+        /// <summary>
         /// Sets Animator 'IsDashing' bool for hero dash/roll animations.
+        /// Clears any latched Attack/Skill triggers and locks movement cancel while dashing.
         /// </summary>
         public void SetDashing(bool dashing)
         {
             bool active = !_isDead && dashing;
-            if (EnsureAnimatorReady() && _hasIsDashingParam)
+            if (EnsureAnimatorReady())
             {
-                optionalAnimator.SetBool(IsDashingHash, active);
+                if (active)
+                {
+                    ResetCombatTriggersInternal();
+                    if (_hasCanMoveCancelParam)
+                        optionalAnimator.SetBool(CanMoveCancelHash, false);
+                }
+
+                if (_hasIsDashingParam)
+                    optionalAnimator.SetBool(IsDashingHash, active);
             }
+        }
+
+        /// <summary>
+        /// Clears latched Attack and Skill Animator triggers so stale triggers can never fire
+        /// after a dash-cancel, stagger, weapon swap, or transition boundary.
+        /// </summary>
+        public void ResetCombatTriggers()
+        {
+            if (EnsureAnimatorReady())
+            {
+                ResetCombatTriggersInternal();
+            }
+        }
+
+        /// <summary>
+        /// Sets the Animator 'AttackSpeed' float multiplier (driven by WeaponDefinition.attackSpeedScale).
+        /// </summary>
+        public void SetAttackSpeed(float speedScale)
+        {
+            float clamped = Mathf.Clamp(speedScale, 0.5f, 2.0f);
+            if (EnsureAnimatorReady() && _hasAttackSpeedParam)
+            {
+                optionalAnimator.SetFloat(AttackSpeedHash, clamped);
+            }
+        }
+
+        /// <summary>
+        /// Sets Animator 'CanMoveCancel' bool so recovery states exit cleanly to Locomotion on WASD input
+        /// with zero foot-sliding.
+        /// </summary>
+        public void SetCanMoveCancel(bool canCancel)
+        {
+            bool active = !_isDead && canCancel;
+            if (EnsureAnimatorReady() && _hasCanMoveCancelParam)
+            {
+                optionalAnimator.SetBool(CanMoveCancelHash, active);
+            }
+        }
+
+        /// <summary>
+        /// Returns the current Layer-0 Animator state shortNameHash (0 if unavailable).
+        /// </summary>
+        public int GetCurrentAnimatorStateHash()
+        {
+            if (!EnsureAnimatorReady() || !optionalAnimator.isInitialized || optionalAnimator.layerCount <= 0)
+                return 0;
+
+            return optionalAnimator.GetCurrentAnimatorStateInfo(0).shortNameHash;
+        }
+
+        private void ResetCombatTriggersInternal()
+        {
+            if (_hasAttackParam) optionalAnimator.ResetTrigger(AttackHash);
+            if (_hasAttackTriggerParam) optionalAnimator.ResetTrigger(AttackTriggerHash);
+            if (_hasSkillParam) optionalAnimator.ResetTrigger(SkillHash);
+            if (_hasSkillTriggerParam) optionalAnimator.ResetTrigger(SkillTriggerHash);
         }
 
         /// <summary>
@@ -664,6 +750,9 @@ namespace IssizOrman.Visuals
 
             if (EnsureAnimatorReady())
             {
+                ResetCombatTriggersInternal();
+                if (_hasCanMoveCancelParam)
+                    optionalAnimator.SetBool(CanMoveCancelHash, false);
                 if (_hasComboStepParam)
                     optionalAnimator.SetInteger(ComboStepHash, clampedStep);
                 if (_hasAttackParam)
@@ -713,6 +802,9 @@ namespace IssizOrman.Visuals
             {
                 if (_hasSkillParam || _hasSkillTriggerParam)
                 {
+                    ResetCombatTriggersInternal();
+                    if (_hasCanMoveCancelParam)
+                        optionalAnimator.SetBool(CanMoveCancelHash, false);
                     if (_hasSkillParam)
                         optionalAnimator.SetTrigger(SkillHash);
                     if (_hasSkillTriggerParam)
@@ -734,6 +826,9 @@ namespace IssizOrman.Visuals
 
             if (EnsureAnimatorReady())
             {
+                ResetCombatTriggersInternal();
+                if (_hasCanMoveCancelParam)
+                    optionalAnimator.SetBool(CanMoveCancelHash, false);
                 if (_hasHitParam)
                     optionalAnimator.SetTrigger(HitHash);
                 if (_hasHitTriggerParam)
@@ -763,6 +858,10 @@ namespace IssizOrman.Visuals
                     optionalAnimator.SetBool(IsDashingHash, false);
                 if (_hasIsTelegraphingParam)
                     optionalAnimator.SetBool(IsTelegraphingHash, false);
+                if (_hasCanMoveCancelParam)
+                    optionalAnimator.SetBool(CanMoveCancelHash, false);
+                if (_hasAttackSpeedParam)
+                    optionalAnimator.SetFloat(AttackSpeedHash, _activeWeaponDef != null ? Mathf.Clamp(_activeWeaponDef.attackSpeedScale, 0.5f, 2.0f) : 1f);
                 if (_hasDieParam)
                     optionalAnimator.SetTrigger(DieHash);
                 if (_hasDeathTriggerParam)
@@ -779,6 +878,8 @@ namespace IssizOrman.Visuals
             _isDead = false;
             _isMoving = false;
             _isSwinging = false;
+            _evadeLeanTarget = 0f;
+            _evadeLeanCurrent = 0f;
             _swingTimer = 0f;
             _hitFlashTimer = 0f;
             _currentAlpha = 1f;
@@ -802,6 +903,10 @@ namespace IssizOrman.Visuals
                     optionalAnimator.SetBool(IsDashingHash, false);
                 if (_hasIsTelegraphingParam)
                     optionalAnimator.SetBool(IsTelegraphingHash, false);
+                if (_hasCanMoveCancelParam)
+                    optionalAnimator.SetBool(CanMoveCancelHash, false);
+                if (_hasAttackSpeedParam)
+                    optionalAnimator.SetFloat(AttackSpeedHash, _activeWeaponDef != null ? Mathf.Clamp(_activeWeaponDef.attackSpeedScale, 0.5f, 2.0f) : 1f);
 
                 if (optionalAnimator.isInitialized && optionalAnimator.layerCount > 0)
                 {
@@ -913,6 +1018,7 @@ namespace IssizOrman.Visuals
             }
 
             ApplyActiveAnimatorOverride();
+            SetAttackSpeed(weapon != null ? weapon.attackSpeedScale : 1f);
             RefreshRenderers();
             ApplyRendererVisualState();
         }
@@ -952,6 +1058,7 @@ namespace IssizOrman.Visuals
             }
 
             ApplyActiveAnimatorOverride();
+            SetAttackSpeed(_activeWeaponDef != null ? _activeWeaponDef.attackSpeedScale : 1f);
             RefreshRenderers();
             ApplyRendererVisualState();
         }
@@ -981,6 +1088,7 @@ namespace IssizOrman.Visuals
                 float prevSpeed = _hasSpeedParam ? optionalAnimator.GetFloat(SpeedHash) : 0f;
                 bool prevMoving = _hasIsMovingParam && optionalAnimator.GetBool(IsMovingHash);
                 bool prevDashing = _hasIsDashingParam && optionalAnimator.GetBool(IsDashingHash);
+                float targetAtkSpeed = _activeWeaponDef != null ? Mathf.Clamp(_activeWeaponDef.attackSpeedScale, 0.5f, 2.0f) : 1f;
 
                 optionalAnimator.runtimeAnimatorController = targetController;
                 _animatorChecked = false;
@@ -992,6 +1100,8 @@ namespace IssizOrman.Visuals
                     if (_hasSpeedParam) optionalAnimator.SetFloat(SpeedHash, prevSpeed);
                     if (_hasIsMovingParam) optionalAnimator.SetBool(IsMovingHash, prevMoving);
                     if (_hasIsDashingParam) optionalAnimator.SetBool(IsDashingHash, prevDashing);
+                    if (_hasAttackSpeedParam) optionalAnimator.SetFloat(AttackSpeedHash, targetAtkSpeed);
+                    if (_hasCanMoveCancelParam) optionalAnimator.SetBool(CanMoveCancelHash, false);
                     optionalAnimator.Update(0f);
                 }
             }
@@ -1014,7 +1124,8 @@ namespace IssizOrman.Visuals
 
         private void EnsureModularHandSockets()
         {
-            Transform searchRoot = GetActive3DRoot() ?? transform;
+            Transform activeRoot = GetActive3DRoot();
+            Transform searchRoot = activeRoot != null ? activeRoot : transform;
 
             if (weaponMountSocket == null)
             {
@@ -1093,6 +1204,8 @@ namespace IssizOrman.Visuals
             _hasMoveXParam = false;
             _hasMoveYParam = false;
             _hasComboStepParam = false;
+            _hasAttackSpeedParam = false;
+            _hasCanMoveCancelParam = false;
             _hasAttackParam = false;
             _hasAttackTriggerParam = false;
             _hasLungeParam = false;
@@ -1126,6 +1239,10 @@ namespace IssizOrman.Visuals
                     _hasMoveYParam = true;
                 else if (p.nameHash == ComboStepHash && p.type == AnimatorControllerParameterType.Int)
                     _hasComboStepParam = true;
+                else if (p.nameHash == AttackSpeedHash && p.type == AnimatorControllerParameterType.Float)
+                    _hasAttackSpeedParam = true;
+                else if (p.nameHash == CanMoveCancelHash && p.type == AnimatorControllerParameterType.Bool)
+                    _hasCanMoveCancelParam = true;
                 else if (p.nameHash == AttackHash && p.type == AnimatorControllerParameterType.Trigger)
                     _hasAttackParam = true;
                 else if (p.nameHash == AttackTriggerHash && p.type == AnimatorControllerParameterType.Trigger)
@@ -1435,6 +1552,10 @@ namespace IssizOrman.Visuals
         {
             _renderers.Clear();
             GetComponentsInChildren(true, _renderers);
+            for (int i = 0; i < _renderers.Count; i++)
+            {
+                GpuResidentOptOut.Exclude(_renderers[i]);
+            }
             ApplyShadowSettings();
         }
 
@@ -1463,7 +1584,8 @@ namespace IssizOrman.Visuals
         private void ResolveWeaponSockets()
         {
             EnsureModularHandSockets();
-            Transform searchRoot = GetActive3DRoot() ?? transform;
+            Transform activeRoot = GetActive3DRoot();
+            Transform searchRoot = activeRoot != null ? activeRoot : transform;
 
             if (swordTipSocket == null || !swordTipSocket.gameObject.activeInHierarchy)
             {
@@ -1491,7 +1613,8 @@ namespace IssizOrman.Visuals
                 {
                     if (swordBaseSocket == null || !swordBaseSocket.gameObject.activeInHierarchy)
                     {
-                        swordBaseSocket = FindChildByAnyName(rightHand, DefaultSwordBaseSocketNames) ?? rightHand;
+                        Transform foundBase = FindChildByAnyName(rightHand, DefaultSwordBaseSocketNames);
+                        swordBaseSocket = foundBase != null ? foundBase : rightHand;
                     }
 
                     if (swordTipSocket == null || !swordTipSocket.gameObject.activeInHierarchy)
@@ -1571,9 +1694,25 @@ namespace IssizOrman.Visuals
             if (root3D == null)
                 return;
 
+            _evadeLeanCurrent = Mathf.MoveTowards(_evadeLeanCurrent, _evadeLeanTarget, dt * 11f);
             Quaternion targetRot = Quaternion.LookRotation(_targetFacing, Vector3.up);
+            if (_evadeLeanCurrent > 0.001f && _evadeLeanWorldDir.sqrMagnitude > 0.001f)
+            {
+                Vector3 localEvade = Quaternion.Inverse(targetRot) * _evadeLeanWorldDir;
+                float pitchTilt = Mathf.Clamp(localEvade.z, -1f, 1f) * 14f * _evadeLeanCurrent;
+                float rollTilt = -Mathf.Clamp(localEvade.x, -1f, 1f) * 18f * _evadeLeanCurrent;
+                targetRot *= Quaternion.Euler(pitchTilt, 0f, rollTilt);
+            }
+
             float t = 1f - Mathf.Exp(-turnSpeed * dt);
             root3D.rotation = Quaternion.Slerp(root3D.rotation, targetRot, t);
+
+            if (customModelMount != null && customModelMount.gameObject.activeInHierarchy && _hasMountRestPos && HasActiveAnimator)
+            {
+                float crouchDip = -0.10f * _evadeLeanCurrent;
+                Vector3 targetPos = _mountRestLocalPos + new Vector3(0f, crouchDip, 0f);
+                customModelMount.localPosition = Vector3.Lerp(customModelMount.localPosition, targetPos, 1f - Mathf.Exp(-22f * dt));
+            }
         }
 
         private void UpdateWalkBob(float dt)
